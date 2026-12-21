@@ -1,4 +1,4 @@
-/* PALU — EL MUNDO ES NUESTRO · prototipo v0.1 */
+/* PALU — EL MUNDO ES NUESTRO · prototipo v0.2 (píxeles N64 + humor negro) */
 (function(){
 "use strict";
 const $ = (id)=>document.getElementById(id);
@@ -124,9 +124,12 @@ resize();
 /* ======================= player profile ======================= */
 const profile = {
   mat: store.get('mat','madera'),
-  face: store.get('face','clasico'),
+  face: store.get('face','sonrisa'),
+  outfit: store.get('outfit','esmoquin'),
   customImg: null
 };
+if(!PT.OUTFITS.includes(profile.outfit)) profile.outfit='esmoquin';
+if(profile.face!=='custom' && !PT.FACES.includes(profile.face)) profile.face='sonrisa';
 if(!PT.MATERIALS[profile.mat]) profile.mat='madera';
 const customImageEl = new Image();
 function loadCustomFromStore(cb){
@@ -138,7 +141,7 @@ function loadCustomFromStore(cb){
 }
 
 /* preview palo (menu) */
-const preview = PW.createPalo({mat:profile.mat, face:profile.face, customImg:null, club:true});
+const preview = PW.createPalo({mat:profile.mat, face:profile.face, customImg:null, club:true, outfit:profile.outfit});
 scene.add(preview.root);
 const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,0.5,10), env.stoneMat);
 pedestal.position.y=0.25; scene.add(pedestal);
@@ -227,7 +230,7 @@ function floatText(x,y,z,text,color){
   const c=PT.mk(128,64), g=c.getContext('2d');
   g.font='bold 40px Arial Black, Arial'; g.textAlign='center'; g.textBaseline='middle';
   g.lineWidth=8; g.strokeStyle='#2a1206'; g.strokeText(text,64,34); g.fillStyle=color||'#ffd86b'; g.fillText(text,64,34);
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:PT.tex(c), transparent:true, depthWrite:false}));
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:PT.tex(c, null, true), transparent:true, depthWrite:false}));
   s.position.set(x,y,z); s.scale.set(1.8,0.9,1); scene.add(s);
   fx.push({s, vx:0, vy:2.2, vz:0, life:0.9, t:0, grav:0, fade:true});
 }
@@ -242,28 +245,39 @@ function updateFx(dt){
 function clearFx(){ fx.forEach(f=>scene.remove(f.s)); fx.length=0; }
 
 let bannerTimer=null;
+function quip(x,y,z,text,color){
+  const c=PT.mk(512,64), g=c.getContext('2d');
+  let size=40; g.font='bold '+size+'px Arial Black, Arial';
+  while(g.measureText(text).width>490 && size>14){ size-=2; g.font='bold '+size+'px Arial Black, Arial'; }
+  g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth=8; g.strokeStyle='#2a1206'; g.lineJoin='round'; g.strokeText(text,256,34); g.fillStyle=color||'#ffe9a8'; g.fillText(text,256,34);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:PT.tex(c, null, true), transparent:true, depthWrite:false}));
+  s.position.set(x,y,z); s.scale.set(6.4,0.8,1); scene.add(s);
+  fx.push({s, vx:0, vy:1.4, vz:0, life:1.6, t:0, grav:0, fade:true});
+}
+
 function banner(text, ms){
-  const b=$('banner'); b.textContent=text; b.classList.add('show');
+  const b=$('banner'); b.textContent=text; b.classList.toggle('long', (text||'').length>24); b.classList.add('show');
   clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>b.classList.remove('show'), ms||1600);
 }
 
 /* ======================= MENU UI ======================= */
 const faceChips=$('faceChips'), matChips=$('matChips');
 function faceThumb(kind){
-  const c=PT.mk(60,88), g=c.getContext('2d');
+  const big=PT.mk(60,88), g=big.getContext('2d');
   g.drawImage(PT.materialCanvas('madera',60,88,5),0,0);
   if(kind==='custom'){
     if(profile.customImg){ g.save(); g.beginPath(); g.rect(6,5,48,36); g.clip(); const im=profile.customImg; const s=Math.max(48/im.width,36/im.height); g.drawImage(im, 6+(48-im.width*s)/2, 5+(36-im.height*s)/2, im.width*s, im.height*s); g.restore(); g.strokeStyle='#201008'; g.lineWidth=2; g.strokeRect(6,5,48,36);}
     else { g.fillStyle='#201008'; g.font='bold 26px Arial'; g.textAlign='center'; g.fillText('📷',30,36); }
   } else PT.drawFace(g, kind, 60, 88);
-  return c.toDataURL();
+  return PT.pixelize(big, 30, 44, 32, true).toDataURL();
 }
 function buildChips(){
   faceChips.innerHTML='';
   const kinds = PT.FACES.concat(profile.customImg?['custom']:[]);
   kinds.forEach(k=>{
     const b=document.createElement('button'); b.className='chip'+(profile.face===k?' sel':''); b.dataset.face=k;
-    const img=document.createElement('img'); img.src=faceThumb(k); img.style.width='30px'; img.style.height='44px'; img.style.borderRadius='3px';
+    const img=document.createElement('img'); img.src=faceThumb(k); img.style.imageRendering='pixelated'; img.style.width='30px'; img.style.height='44px'; img.style.borderRadius='3px';
     b.appendChild(img); const s=document.createElement('span'); s.textContent=PT.FACE_NAMES[k]; b.appendChild(s);
     b.onclick=()=>{ profile.face=k; store.set('face',k); Audio.sfx('click'); refreshLook(); };
     faceChips.appendChild(b);
@@ -272,15 +286,40 @@ function buildChips(){
   PT.MAT_ORDER.forEach(m=>{
     const M=PT.MATERIALS[m];
     const b=document.createElement('button'); b.className='chip'+(profile.mat===m?' sel':''); b.dataset.mat=m;
-    const img=document.createElement('img'); const mc=PT.materialCanvas(m,40,40,m.length*13+3); img.src=mc.toDataURL(); img.style.width='28px'; img.style.height='20px'; img.style.borderRadius='4px'; img.style.border='1px solid rgba(0,0,0,.5)';
+    const img=document.createElement('img'); const mc=PT.pixelize(PT.materialCanvas(m,40,40,m.length*13+3),20,20,32,true); img.src=mc.toDataURL(); img.style.imageRendering='pixelated'; img.style.width='28px'; img.style.height='20px'; img.style.borderRadius='4px'; img.style.border='1px solid rgba(0,0,0,.5)';
     b.appendChild(img); const s=document.createElement('span'); s.textContent=M.name; b.appendChild(s);
     b.onclick=()=>{ profile.mat=m; store.set('mat',m); Audio.sfx('click'); refreshLook(); };
     matChips.appendChild(b);
   });
 }
+const outfitChips=$('outfitChips');
+function outfitThumb(o){
+  const big=PT.mk(60,88), g=big.getContext('2d');
+  g.drawImage(PT.materialCanvas('madera',60,88,5),0,0);
+  PT.drawFace(g,'sonrisa',60,88);
+  if(o==='esmoquin') PT.drawTux(g,60,88,'front');
+  return PT.pixelize(big, 30, 44, 32, true).toDataURL();
+}
+function buildOutfitChips(){
+  if(!outfitChips) return;
+  outfitChips.innerHTML='';
+  PT.OUTFITS.forEach(o=>{
+    const b=document.createElement('button'); b.className='chip outfitChip'+(profile.outfit===o?' sel':''); b.dataset.outfit=o;
+    const img=document.createElement('img'); img.src=outfitThumb(o); img.style.imageRendering='pixelated'; img.style.width='30px'; img.style.height='44px'; img.style.borderRadius='3px';
+    b.appendChild(img); const sp=document.createElement('span'); sp.textContent=PT.OUTFIT_NAMES[o]; b.appendChild(sp);
+    b.onclick=()=>{ profile.outfit=o; store.set('outfit',o); Audio.sfx('click'); refreshLook(); applyOutfitInMatch(); };
+    outfitChips.appendChild(b);
+  });
+  const d=$('outfitInfo'); if(d) d.textContent=PT.OUTFIT_DESC[profile.outfit];
+}
+function applyOutfitInMatch(){
+  if(G.state==='arena' && arena.player) PW.setPaloLook(arena.player, profile.mat, profile.face, profile.customImg, profile.outfit);
+  if(G.state==='kart' && kart.list[0]) PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, profile.customImg, profile.outfit);
+}
 function refreshLook(){
-  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg);
+  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg, profile.outfit);
   buildChips();
+  buildOutfitChips();
   const M=PT.MATERIALS[profile.mat];
   $('matInfo').innerHTML='<b>'+M.name.toUpperCase()+' · '+M.desc+'</b><br>'+M.stats;
 }
@@ -308,7 +347,7 @@ $('fileInput').onchange=(e)=>{
       profile.customImg=im; customImageEl.src=data; profile.face='custom';
       store.set('customImg',data); store.set('face','custom');
       msg.style.color='#9fe39f';
-      msg.textContent = big ? 'Imagen grande ('+(f.size/1048576).toFixed(1)+' MB): la optimicé sola ✔ ¡Ya está en tu Palo!' : '¡Imagen aplicada a tu Palo! ✔';
+      msg.textContent = big ? 'Imagen grande ('+(f.size/1048576).toFixed(1)+' MB): la hice chiquita y pixelada ✔ ¡Ya es parte de la familia disfuncional!' : '¡Imagen pegada a tu Palo! ✔ Ahora también puede ir a terapia.';
       refreshLook(); Audio.sfx('pickup');
     };
     im.src=data;
@@ -332,7 +371,7 @@ function refreshOpts(){
 }
 $('optSound').onclick=()=>{ Audio.setEnabled(!Audio.enabled); refreshOpts(); };
 $('optMusic').onclick=()=>{ Audio.setMusic(!Audio.music); refreshOpts(); };
-$('optClearImg').onclick=()=>{ store.set('customImg',null); profile.customImg=null; if(profile.face==='custom'){profile.face='clasico'; store.set('face','clasico');} refreshLook(); $('uploadMsg').textContent=''; };
+$('optClearImg').onclick=()=>{ store.set('customImg',null); profile.customImg=null; if(profile.face==='custom'){profile.face='sonrisa'; store.set('face','sonrisa');} refreshLook(); $('uploadMsg').textContent=''; };
 
 /* ======================= ARENA: Pelea de la Fogata ======================= */
 const arena = {
@@ -347,7 +386,7 @@ function applyStats(p){
 }
 
 function spawnPlayerPalo(club){
-  const p = PW.createPalo({mat:profile.mat, face:profile.face, customImg:profile.customImg, club:club, clubMat:profile.mat});
+  const p = PW.createPalo({mat:profile.mat, face:profile.face, customImg:profile.customImg, club:club, clubMat:profile.mat, outfit:profile.outfit});
   applyStats(p);
   return p;
 }
@@ -386,10 +425,17 @@ function nextWave(){
   const isBoss = arena.wave%3===0;
   const count = isBoss ? 1 + Math.floor(arena.wave/3) : Math.min(3 + arena.wave, 9);
   arena.spawnQueue = count; arena.spawnT=0.3; arena.bossWave=isBoss;
-  banner(isBoss? '¡JEFE PALO! · OLEADA '+arena.wave : 'OLEADA '+arena.wave, 1800);
+  banner(isBoss? '¡JEFE PALO! · OLEADA '+arena.wave+' · '+pick(BOSS_QUIPS) : 'OLEADA '+arena.wave+' · '+pick(WAVE_QUIPS), 2000);
   Audio.sfx(isBoss?'boss':'wave');
 }
 
+const pick=(a)=>a[Math.floor(Math.random()*a.length)];
+const KO_QUIPS=['¡A la fogata con una sonrisa!','Reciclado como leña','Sin terapia, pura astilla','¡Astillas por todos lados!','Se fue a dormir la siesta eterna','Descansa en pino','Vuelve a ser mueble','Leña premium','Adiós, pedazo de tabla','¡Crujió bonito!'];
+const HURT_QUIPS=['¡Auch, mis fibras!','Eso dejó marca','Terapia: +1 sesión','¡Me astillaste!','Con cariño, ¿no?'];
+const BOSS_KO_QUIPS=['¡El jefe ahora es leña de lujo!','Jefe reciclado. El trono queda vacío… otra vez.'];
+const WAVE_QUIPS=['Más madera para la fogata','Vienen a cobrarte la renta','Sonríen… pero traen garrotes','Nadie sale de aquí siendo mueble','La fogata tiene hambre'];
+const BOSS_QUIPS=['Viene con problemas de la infancia','Trae garrote y rencor acumulado','No acepta disculpas'];
+const LAP_QUIPS=['Vas en círculos, como tus pensamientos','Otra vuelta existencial','Girando sin encontrar sentido','¿Ya llegamos? No. Nunca.'];
 const RIVAL_FACES=['clasico','rey','calavera','rana'];
 const RIVAL_MATS=['madera','madera','piedra','hierro','cobre','oro','cristal'];
 function spawnEnemy(boss){
@@ -457,6 +503,7 @@ function killEnemy(e){
   const pts=Math.round((e.boss?500:50+arena.wave*5) * PT.MATERIALS[profile.mat].pts * (1+Math.min(arena.combo,30)*0.05));
   arena.score+=pts;
   floatText(e.pos.x, 2.8*e.scale, e.pos.z, '+'+pts, '#9fffa0');
+  quip(e.pos.x, 3.6*e.scale, e.pos.z, e.boss? pick(BOSS_KO_QUIPS) : pick(KO_QUIPS), '#ffe9a8');
   burst(e.pos.x, 1.0, e.pos.z, 0xffcc66, e.boss?40:14, 6, 0.8);
   Audio.sfx('ko');
   if(e.boss || Math.random()<0.28) spawnPickup(e.pos.x, e.pos.z);
@@ -501,7 +548,7 @@ function updateArena(dt){
 
   // combo
   if(arena.comboT>0){ arena.comboT-=dt; if(arena.comboT<=0) arena.combo=0; }
-  $('combo').textContent = arena.combo>1 ? arena.combo+' COMBO' : '';
+  $('combo').textContent = arena.combo>1 ? arena.combo+(arena.combo>=8?' COMBO ¡SIN PIEDAD!':' COMBO') : '';
 
   // spawn queue
   if(arena.spawnQueue>0){
@@ -550,6 +597,7 @@ function updateArena(dt){
             p.pos.x+=kx*1.2; p.pos.z+=kz*1.2;
             Audio.sfx('hurt'); G.shake=0.3; burst(p.pos.x,1.4,p.pos.z,0xff5533,10,4,0.5);
             floatText(p.pos.x,2.6,p.pos.z,'-'+dmg,'#ff7a5a');
+            if(Math.random()<0.5) quip(p.pos.x, 3.5, p.pos.z, pick(HURT_QUIPS), '#ffb0a0');
             if(arena.hp<=0){ arena.hp=0; gameOverArena(); }
           }
         }
@@ -566,7 +614,7 @@ function updateArena(dt){
     const k=arena.pickups[i]; k.t+=dt; k.s.position.y=0.8+Math.sin(k.t*4)*0.15; const s=1.1+Math.sin(k.t*6)*0.15; k.s.scale.set(s,s,1);
     if(Math.hypot(p.pos.x-k.x,p.pos.z-k.z)<1.3){
       const heal=Math.round(arena.maxhp*0.25); arena.hp=Math.min(arena.maxhp, arena.hp+heal);
-      floatText(p.pos.x,2.6,p.pos.z,'+'+heal,'#7dff8a'); Audio.sfx('pickup'); burst(k.x,0.8,k.z,0x66ff88,10,3,0.5);
+      floatText(p.pos.x,2.6,p.pos.z,'+'+heal,'#7dff8a'); quip(p.pos.x,3.5,p.pos.z, pick(['Brasa curativa: sabe a infancia','Calientito como un abrazo falso']), '#b0ffb8'); Audio.sfx('pickup'); burst(k.x,0.8,k.z,0x66ff88,10,3,0.5);
       scene.remove(k.s); arena.pickups.splice(i,1); continue;
     }
     if(k.t>18){ scene.remove(k.s); arena.pickups.splice(i,1); }
@@ -601,8 +649,8 @@ function gameOverArena(){
   arena.over=true; Audio.sfx('lose');
   const best=store.get('bestFight',0); if(arena.wave>best) store.set('bestFight',arena.wave);
   setTimeout(()=>{
-    $('resultTitle').textContent='¡TE NOQUEARON!';
-    $('resultBody').innerHTML='Llegaste a la <b>oleada '+arena.wave+'</b><br>Puntos: <b>'+arena.score+'</b> · K.O.: <b>'+arena.kills+'</b><br>Mejor: oleada '+store.get('bestFight',0);
+    $('resultTitle').textContent=pick(['¡TE VOLVIERON LEÑA!','¡RECICLADO COMO LEÑA!','¡A LA FOGATA CON UNA SONRISA!']);
+    $('resultBody').innerHTML='<i>Crisis existencial en 3... 2... 1...</i><br>Llegaste a la <b>oleada '+arena.wave+'</b><br>Puntos: <b>'+arena.score+'</b> · K.O.: <b>'+arena.kills+'</b><br>Mejor: oleada '+store.get('bestFight',0)+'<br><small>Tu Palo volverá. La madera siempre vuelve… en forma de mesa.</small>';
     openModal('resultModal'); G.lastMode='arena';
   }, 900);
 }
@@ -633,7 +681,7 @@ function makeKartRacer(isPlayer, idx){
   if(isPlayer) palo=spawnPlayerPalo(false);
   else {
     const mats=PT.MAT_ORDER.filter(m=>true); const mat=mats[(idx*2+1)%mats.length];
-    palo=PW.createPalo({mat, face:RIVAL_FACES[idx%RIVAL_FACES.length], seed:idx*7+2});
+    palo=PW.createPalo({mat, face:RIVAL_FACES[idx%RIVAL_FACES.length], seed:idx*7+2, outfit: idx===0? profile.outfit : 'clasico'});
   }
   const k=PW.createKart(palo, isPlayer? 0xb8302a : [0x2a6ad8,0x3a9a3a,0xd8a020][(idx-1)%3]);
   k.isPlayer=isPlayer; k.idx=idx;
@@ -681,7 +729,7 @@ function updateKart(dt){
   if(!kart.started){
     kart.countdown-=dt;
     const c=Math.ceil(kart.countdown-0.6);
-    if(c!==kart.lastCount && c>=0){ kart.lastCount=c; if(c>0){ banner(''+c, 800); Audio.sfx('count'); } else { banner('¡YA!', 900); Audio.sfx('go'); kart.started=true; kart.time=0; kart.list.forEach(k=>k.lapStart=0); } }
+    if(c!==kart.lastCount && c>=0){ kart.lastCount=c; if(c>0){ banner(''+c, 800); Audio.sfx('count'); } else { banner('¡YA! · Atropella con cariño', 1000); Audio.sfx('go'); kart.started=true; kart.time=0; kart.list.forEach(k=>k.lapStart=0); } }
   } else if(!kart.over) kart.time+=dt;
 
   const player=kart.list[0];
@@ -755,7 +803,7 @@ function updateKart(dt){
       if(k.isPlayer) { Audio.sfx('bump'); G.shake=0.12; }
     }
     // boost pads
-    for(const b of env.boostPads){ if(Math.hypot(k.group.position.x-b.x,k.group.position.z-b.z)<b.r && k.padCd<=0){ k.boost=Math.max(k.boost,1.3); k.padCd=1.5; if(k.isPlayer){Audio.sfx('boost'); banner('¡IMPULSO!',600);} burst(b.x,0.5,b.z,0xffe070,12,4,0.5);} }
+    for(const b of env.boostPads){ if(Math.hypot(k.group.position.x-b.x,k.group.position.z-b.z)<b.r && k.padCd<=0){ k.boost=Math.max(k.boost,1.3); k.padCd=1.5; if(k.isPlayer){Audio.sfx('boost'); banner(pick(['¡IMPULSO!','¡TURBO CON TRAUMA!','¡A TODA ASTILLA!']),700);} burst(b.x,0.5,b.z,0xffe070,12,4,0.5);} }
     if(k.padCd>0) k.padCd-=dt;
 
     // laps: progress tracking
@@ -769,7 +817,7 @@ function updateKart(dt){
       if(k.isPlayer){
         if(k.best){ const bl=store.get('bestLap',0); if(!bl||k.best<bl) store.set('bestLap',k.best); }
         Audio.sfx('lap');
-        if(k.lap<kart.laps) banner(k.lap===kart.laps-1? '¡VUELTA FINAL!' : 'VUELTA '+(k.lap+1)+'/'+kart.laps, 1300);
+        if(k.lap<kart.laps) banner(k.lap===kart.laps-1? '¡VUELTA FINAL! · Última oportunidad de decepcionar a tu familia' : 'VUELTA '+(k.lap+1)+'/'+kart.laps+' · '+pick(LAP_QUIPS), 1700);
       }
       if(k.lap>=kart.laps && !k.finished){
         k.finished=true; k.finishTime=kart.time; kart.finished++; k.finishOrder=kart.finished;
@@ -833,8 +881,9 @@ function finishKartRace(){
   Audio.sfx(pos===1?'win':'lap');
   setTimeout(()=>{
     $('resultTitle').textContent = pos===1? '¡GANASTE!' : '¡META! '+['','1°','2°','3°','4°'][pos]+' LUGAR';
+    const kartQuip = pos===1? 'Aplastaste sus sueños con una sonrisa 🏆' : pos===2? 'Segundo lugar: el primero de los perdedores.' : 'Atropellado con cariño… pero por los demás.';
     const order=[...kart.list].sort((a,b)=>kartPosition(a)-kartPosition(b)).map(k=>(kartPosition(k))+'° '+(k.isPlayer?'TÚ ('+PT.MATERIALS[profile.mat].name+')':'Rival '+k.idx)+(k.finished?' · '+fmtTime(k.finishTime):' · en carrera')).join('<br>');
-    $('resultBody').innerHTML='Tiempo total: <b>'+fmtTime(p.finishTime)+'</b><br>Mejor vuelta: <b>'+(p.best?fmtTime(p.best):'—')+'</b><br>Récord: '+(store.get('bestLap',0)?fmtTime(store.get('bestLap',0)):'—')+'<br><br>'+order;
+    $('resultBody').innerHTML='<i>'+kartQuip+'</i><br>Tiempo total: <b>'+fmtTime(p.finishTime)+'</b><br>Mejor vuelta: <b>'+(p.best?fmtTime(p.best):'—')+'</b><br>Récord: '+(store.get('bestLap',0)?fmtTime(store.get('bestLap',0)):'—')+'<br><br>'+order;
     openModal('resultModal'); G.lastMode='kart';
   }, 1500);
 }
@@ -858,7 +907,7 @@ function goMenu(){
   G.state='menu'; Audio.setMode('menu');
   env.track.visible=false; env.fortress.visible=true;
   preview.root.visible=true; pedestal.visible=true; previewGlow.visible=true;
-  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg);
+  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg, profile.outfit);
   $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
   joyReset();
 }
@@ -895,11 +944,11 @@ function closeCreator(){
   if(G.state==='menu'){ G.paused=false; return; }
   // apply new look to player
   if(G.state==='arena' && arena.player){
-    PW.setPaloLook(arena.player, profile.mat, profile.face, profile.customImg);
+    PW.setPaloLook(arena.player, profile.mat, profile.face, profile.customImg, profile.outfit);
     applyStats(arena.player);
     const M=PT.MATERIALS[profile.mat]; const ratio=arena.hp/arena.maxhp; arena.maxhp=Math.round(100*M.vida); arena.hp=Math.max(1,Math.round(arena.maxhp*ratio));
   }
-  if(G.state==='kart' && kart.list[0]){ PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, profile.customImg); }
+  if(G.state==='kart' && kart.list[0]){ PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, profile.customImg, profile.outfit); }
   preview.root.visible=false;
   G.paused=false;
 }
@@ -926,7 +975,7 @@ function updateMenu(dt){
   previewGlow.position.set(2,4,9);
   let cx, cy, cz, lx, ly;
   if(desktop){ cx=Math.sin(t*0.1)*0.6; cy=3.4; cz=15.5; lx=0; ly=1.5; }
-  else if(portrait){ cx=0; cy=2.6; cz=13.2; lx=0; ly=-1.55; }
+  else if(portrait){ cx=0; cy=2.6; cz=13.2; lx=0; ly=-3.0; }
   else { cx=0; cy=3.2; cz=15.5; lx=0; ly=0.4; }
   camera.position.x += (cx-camera.position.x)*Math.min(1,dt*3);
   camera.position.y += (cy-camera.position.y)*Math.min(1,dt*3);
@@ -966,7 +1015,7 @@ function loop(now){
   renderer.render(scene, camera);
   frames++; fpsT+=dt; if(fpsT>1){ fps=frames/fpsT; frames=0; fpsT=0; }
 }
-loadCustomFromStore(()=>{ if(store.get('face',null)) profile.face=store.get('face','clasico'); if(profile.face==='custom' && !profile.customImg) profile.face='clasico'; refreshLook(); goMenu(); $('loading').classList.add('hidden'); });
+loadCustomFromStore(()=>{ if(store.get('face',null)) profile.face=store.get('face','clasico'); if(profile.face==='custom' && !profile.customImg) profile.face='sonrisa'; refreshLook(); goMenu(); $('loading').classList.add('hidden'); });
 requestAnimationFrame(loop);
 
 // expose for testing

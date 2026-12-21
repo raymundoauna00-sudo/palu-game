@@ -3,31 +3,43 @@
 "use strict";
 const W = {};
 const texCache = {};
-function matTex(mat){ if(!texCache[mat]) texCache[mat]=PT.tex(PT.materialCanvas(mat,128,256, mat.length*13+3)); return texCache[mat]; }
+/* Palo side textures: 32x64 texels -> crisp N64 pixel blocks */
+function matTex(mat){ if(!texCache[mat]) texCache[mat]=PT.tex(PT.pixelize(PT.materialCanvas(mat,128,256, mat.length*13+3), 32, 64, 32, true)); return texCache[mat]; }
+/* front (material + face / user image): 64x128 texels */
+function frontTexFor(mat, face, img, seed, outfit){ return PT.tex(PT.pixelize(PT.frontCanvas(mat, face, img, seed, outfit), 64, 128, 32, true)); }
+const bodyTexCache={};
+function bodyTexFor(mat, outfit, view){
+  if(outfit!=='esmoquin') return matTex(mat);
+  const k=mat+'|'+view; if(!bodyTexCache[k]) bodyTexCache[k]=PT.tex(PT.pixelize(PT.bodyCanvas(mat, outfit, view, mat.length*13+3), 32, 64, 32, true));
+  return bodyTexCache[k];
+}
 W.matTex = matTex;
 
-const shadowTex = PT.tex(PT.shadowCanvas());
+const shadowTex = PT.tex(PT.shadowCanvas(), null, true);
 W.shadowTex = shadowTex;
 
 /* Build a Palo character.
-   opts: {mat, face, customImg, scale, seed} */
+   opts: {mat, face, customImg, scale, seed, outfit} */
 W.createPalo = function(opts){
   opts = opts||{};
-  const mat = opts.mat||'madera', face = opts.face||'clasico';
+  const mat = opts.mat||'madera', face = opts.face||'clasico', outfit = opts.outfit||'clasico';
   const M = PT.MATERIALS[mat]||PT.MATERIALS.madera;
   const root = new THREE.Group();
   const body = new THREE.Group(); // bobbing group
   root.add(body);
 
   const side = new THREE.MeshLambertMaterial({map: matTex(mat)});
-  const frontTex = PT.tex(PT.frontCanvas(mat, face, opts.customImg, (opts.seed||5)));
+  const frontTex = frontTexFor(mat, face, opts.customImg, (opts.seed||5), outfit);
   const front = new THREE.MeshLambertMaterial({map: frontTex});
-  const mats = [side, side, side, side, front, front];
+  // torso has its own side/back materials so the tuxedo doesn't spill onto the twig limbs
+  const tSide = new THREE.MeshLambertMaterial({map: bodyTexFor(mat, outfit, 'side')});
+  const back = new THREE.MeshLambertMaterial({map: frontTex});
+  const mats = [tSide, tSide, tSide, tSide, front, back];
 
   const crystal = mat==='cristal';
-  if(crystal){ [side, front].forEach(m=>{m.transparent=true;m.opacity=0.86;}); }
-  if(mat==='oro'){ side.emissive=new THREE.Color(0x3a2800); front.emissive=new THREE.Color(0x3a2800);} 
-  if(crystal){ side.emissive=new THREE.Color(0x143a5a); front.emissive=new THREE.Color(0x143a5a);} 
+  if(crystal){ [side, front, tSide, back].forEach(m=>{m.transparent=true;m.opacity=0.86;}); }
+  if(mat==='oro'){ [side, front, tSide, back].forEach(m=>m.emissive=new THREE.Color(0x3a2800)); }
+  if(crystal){ [side, front, tSide, back].forEach(m=>m.emissive=new THREE.Color(0x143a5a)); }
 
   const torsoGeo = new THREE.BoxGeometry(0.78, 1.45, 0.30);
   const torso = new THREE.Mesh(torsoGeo, mats);
@@ -45,20 +57,26 @@ W.createPalo = function(opts){
     pivot.userData.mesh = m;
     return pivot;
   }
-  const armL = limb(0.2, 0.78, 0.2); armL.position.set(-0.5, 1.78, 0); armL.rotation.z = 0.12;
-  const armR = limb(0.2, 0.78, 0.2); armR.position.set( 0.5, 1.78, 0); armR.rotation.z = -0.12;
+  const armL = limb(0.11, 0.8, 0.11); armL.position.set(-0.46, 1.78, 0); armL.rotation.z = 0.12;
+  const armR = limb(0.11, 0.8, 0.11); armR.position.set( 0.46, 1.78, 0); armR.rotation.z = -0.12;
   body.add(armL); body.add(armR);
   // hands (little blocks)
-  const handGeo = new THREE.BoxGeometry(0.24,0.2,0.24);
+  const handGeo = new THREE.BoxGeometry(0.17,0.16,0.17);
   const hL = new THREE.Mesh(handGeo, limbSide); hL.position.y=-0.72; armL.add(hL);
   const hR = new THREE.Mesh(handGeo, limbSide); hR.position.y=-0.72; armR.add(hR);
 
-  const legL = limb(0.24, 0.62, 0.24); legL.position.set(-0.2, 0.62, 0);
-  const legR = limb(0.24, 0.62, 0.24); legR.position.set( 0.2, 0.62, 0);
+  const legL = limb(0.12, 0.62, 0.12); legL.position.set(-0.2, 0.62, 0);
+  const legR = limb(0.12, 0.62, 0.12); legR.position.set( 0.2, 0.62, 0);
   body.add(legL); body.add(legR);
-  const footGeo = new THREE.BoxGeometry(0.28,0.14,0.42);
+  const footGeo = new THREE.BoxGeometry(0.2,0.12,0.36);
   const fL = new THREE.Mesh(footGeo, limbSide); fL.position.set(0,-0.58,0.07); legL.add(fL);
   const fR = new THREE.Mesh(footGeo, limbSide); fR.position.set(0,-0.58,0.07); legR.add(fR);
+  // shiny black tuxedo shoes (toggle with outfit)
+  const shoeMat = new THREE.MeshLambertMaterial({color:0x0c0c10});
+  const shoeGeo = new THREE.BoxGeometry(0.23,0.13,0.4);
+  const shL = new THREE.Mesh(shoeGeo, shoeMat); shL.position.set(0,-0.585,0.08); legL.add(shL);
+  const shR = new THREE.Mesh(shoeGeo, shoeMat); shR.position.set(0,-0.585,0.08); legR.add(shR);
+  shL.visible = shR.visible = outfit==='esmoquin';
 
   // weapon: a small club in right hand for fighters
   let club=null;
@@ -76,25 +94,31 @@ W.createPalo = function(opts){
   const sc = opts.scale||1;
   root.scale.setScalar(sc);
 
-  const palo = {root, body, torso, armL, armR, legL, legR, mats:[side,front], frontMat:front, sideMat:side, shadow, club,
-    anim:{t:Math.random()*10, walk:0, attack:0, hit:0, dead:0, jump:0}, mat, face, scale:sc};
+  const palo = {root, body, torso, armL, armR, legL, legR, mats:[side,front,tSide,back], frontMat:front, sideMat:side, torsoSideMat:tSide, backMat:back, shoes:[shL,shR], shadow, club,
+    anim:{t:Math.random()*10, walk:0, attack:0, hit:0, dead:0, jump:0}, mat, face, outfit, scale:sc};
   return palo;
 };
 
-W.setPaloLook = function(palo, mat, face, customImg){
+W.setPaloLook = function(palo, mat, face, customImg, outfit){
+  outfit = outfit || palo.outfit || 'clasico';
   const M = PT.MATERIALS[mat]||PT.MATERIALS.madera;
   palo.sideMat.map = matTex(mat); palo.sideMat.needsUpdate=true;
-  palo.frontMat.map = PT.tex(PT.frontCanvas(mat, face, customImg, 5)); palo.frontMat.needsUpdate=true;
+  palo.torsoSideMat.map = bodyTexFor(mat, outfit, 'side'); palo.torsoSideMat.needsUpdate=true;
+  if(palo.frontMat.map) palo.frontMat.map.dispose();
+  palo.frontMat.map = frontTexFor(mat, face, customImg, 5, outfit); palo.frontMat.needsUpdate=true;
+  palo.backMat.map = palo.frontMat.map;
+  palo.backMat.needsUpdate=true;
+  palo.shoes.forEach(sh=>sh.visible = outfit==='esmoquin');
   const crystal = mat==='cristal';
-  [palo.sideMat, palo.frontMat].forEach(m=>{m.transparent=crystal;m.opacity=crystal?0.86:1;m.needsUpdate=true;});
+  palo.mats.forEach(m=>{m.transparent=crystal;m.opacity=crystal?0.86:1;m.needsUpdate=true;});
   const em = mat==='oro'?0x3a2800: mat==='cristal'?0x143a5a:0x000000;
-  palo.sideMat.emissive=new THREE.Color(em); palo.frontMat.emissive=new THREE.Color(em);
-  palo.mat=mat; palo.face=face;
+  palo.mats.forEach(m=>m.emissive=new THREE.Color(em));
+  palo.mat=mat; palo.face=face; palo.outfit=outfit;
 };
 
 W.flashPalo = function(palo, on){
   const c = on? new THREE.Color(0xffffff) : (palo.mat==='oro'? new THREE.Color(0x3a2800): palo.mat==='cristal'? new THREE.Color(0x143a5a): new THREE.Color(0x000000));
-  palo.sideMat.emissive = c; palo.frontMat.emissive = c;
+  palo.mats.forEach(m=>m.emissive = c);
 };
 
 /* animate limbs. state: {speed (0..1), dt, attack (trigger), sitting} */
@@ -130,19 +154,19 @@ W.animatePalo = function(p, dt, speed, o){
 W.buildWorld = function(scene){
   const env = {};
   // sky dome
-  const skyTex = PT.tex(PT.skyCanvas());
+  const skyTex = PT.tex(PT.skyCanvas(), null, true);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 20, 12), new THREE.MeshBasicMaterial({map:skyTex, side:THREE.BackSide, fog:false, depthWrite:false}));
   scene.add(sky); env.sky=sky;
 
   // ground
-  const gTex = PT.tex(PT.groundCanvas(), [26,26]);
+  const gTex = PT.tex(PT.pixelize(PT.groundCanvas(), 64, 64, 32, true), [26,26]);
   const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 40), new THREE.MeshLambertMaterial({map:gTex}));
   ground.rotation.x=-Math.PI/2; scene.add(ground); env.ground=ground;
 
-  const woodTex = PT.tex(PT.woodPlankCanvas('#7a4e26'), [1,1]);
+  const woodTex = PT.tex(PT.pixelize(PT.woodPlankCanvas('#9a6430'), 64, 64, 32, true), [1,1]);
   const woodMat = new THREE.MeshLambertMaterial({map:woodTex});
-  const darkWoodMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.woodPlankCanvas('#5a3618'))});
-  const stoneMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.stoneCanvas())});
+  const darkWoodMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.woodPlankCanvas('#7a4a22'), 64, 64, 32, true))});
+  const stoneMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.stoneCanvas(), 64, 64, 32, true))});
   env.woodMat=woodMat; env.darkWoodMat=darkWoodMat; env.stoneMat=stoneMat;
 
   const fortress = new THREE.Group(); scene.add(fortress); env.fortress=fortress;
@@ -193,7 +217,7 @@ W.buildWorld = function(scene){
     for(const [lx,lz] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]){
       const p=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.0,0.22), darkWoodMat); p.position.set(lx,h+1.1,lz); t.add(p);
     }
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2,1.9,4), new THREE.MeshLambertMaterial({map:PT.tex(PT.woodPlankCanvas('#4a2c14')), }));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2,1.9,4), new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.woodPlankCanvas('#6a4020'), 64, 64, 32, true)), }));
     roof.position.y=h+3.0; roof.rotation.y=Math.PI/4; t.add(roof);
     // ladder
     const lad = new THREE.Mesh(new THREE.BoxGeometry(0.7,h,0.1), woodMat); lad.position.set(0,h/2,1.45); t.add(lad);
@@ -211,7 +235,7 @@ W.buildWorld = function(scene){
     const x=Math.cos(a)*26.5, z=Math.sin(a)*26.5;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,7.5,6), darkWoodMat); pole.position.set(x,3.75,z); fortress.add(pole);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(2.4,0.12,0.12), darkWoodMat); arm.position.set(0,7.2,0);
-    const bTex = PT.tex(PT.bannerCanvas(bannerKinds[i][0], bannerKinds[i][1]));
+    const bTex = PT.tex(PT.pixelize(PT.bannerCanvas(bannerKinds[i][0], bannerKinds[i][1]), 48, 80, 32, true));
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.9,3.1,3,4), new THREE.MeshLambertMaterial({map:bTex, side:THREE.DoubleSide}));
     banner.position.set(0.95,-1.6,0);
     const bg = new THREE.Group(); bg.position.set(x,0,z); bg.rotation.y = -a + Math.PI/2; bg.add(arm); bg.add(banner);
@@ -224,7 +248,7 @@ W.buildWorld = function(scene){
   // big god-drawing boards (like concept panel 2/3) near the back
   function godBoard(x,z,ry,kind){
     const b=new THREE.Group(); b.position.set(x,0,z); b.rotation.y=ry;
-    const board = new THREE.Mesh(new THREE.BoxGeometry(5.5,3.6,0.3), new THREE.MeshLambertMaterial({map: PT.tex(godCanvas(kind))}));
+    const board = new THREE.Mesh(new THREE.BoxGeometry(5.5,3.6,0.3), new THREE.MeshLambertMaterial({map: PT.tex(PT.pixelize(godCanvas(kind), 64, 42, 32, false))}));
     board.position.y=4.2; b.add(board);
     for(const sx of [-2.2,2.2]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.35,4.5,0.35), darkWoodMat); p.position.set(sx,2.25,-0.2); b.add(p);}
     fortress.add(b); env.colliders.push({x,z,r:2.6});
@@ -263,8 +287,8 @@ W.buildWorld = function(scene){
 
   // torches
   env.torches=[];
-  const flameTex = PT.tex(PT.flameCanvas());
-  const glowTex = PT.tex(PT.glowCanvas());
+  const flameTex = PT.tex(PT.flameCanvas(), null, true);
+  const glowTex = PT.tex(PT.glowCanvas(), null, true);
   env.flameTex=flameTex; env.glowTex=glowTex;
   function torch(x,z,light){
     const t=new THREE.Group(); t.position.set(x,0,z);
@@ -306,7 +330,7 @@ W.buildWorld = function(scene){
 
   // distant ruined city silhouette
   const ruins=new THREE.Group(); scene.add(ruins);
-  const ruinMat=new THREE.MeshBasicMaterial({color:0x140e12, fog:true});
+  const ruinMat=new THREE.MeshBasicMaterial({color:0x6d7fb0, fog:true});
   let seed=11; const rr=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
   for(let i=0;i<70;i++){
     const a=rr()*Math.PI*2, d=70+rr()*60;
@@ -318,13 +342,36 @@ W.buildWorld = function(scene){
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2+0.3; const t=new THREE.Mesh(new THREE.CylinderGeometry(2,3,30+i*3,6), ruinMat); t.position.set(Math.cos(a)*95, 14, Math.sin(a)*95); ruins.add(t);}
   env.ruins=ruins;
 
-  // lights
-  env.hemi = new THREE.HemisphereLight(0x8a7ab8, 0x3a2414, 0.75); scene.add(env.hemi);
-  env.sun = new THREE.DirectionalLight(0xffa060, 0.55); env.sun.position.set(-30,40,-20); scene.add(env.sun);
-  env.moon = new THREE.DirectionalLight(0x6070c0, 0.25); env.moon.position.set(20,30,30); scene.add(env.moon);
+  // blocky pixelated forest ring beyond the kart circuit + dirt paths (sunlit forest vibe)
+  const forest=new THREE.Group(); scene.add(forest); env.forest=forest;
+  const trunkMat=new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.woodPlankCanvas('#7a4a22'), 32, 32, 32, true))});
+  const leafMats=[PT.leafCanvas('#3f9a2e'), PT.leafCanvas('#4fae32'), PT.leafCanvas('#358a28')].map(c=>new THREE.MeshLambertMaterial({map:PT.tex(c)}));
+  let fs=77; const fr=()=>{fs=(fs*16807)%2147483647; return fs/2147483647;};
+  for(let i=0;i<46;i++){
+    const a=fr()*Math.PI*2, d=84+fr()*40;
+    const x=Math.cos(a)*d, z=Math.sin(a)*d;
+    const th=4+fr()*3, tw=1.1+fr()*0.6;
+    const trunk=new THREE.Mesh(new THREE.BoxGeometry(tw,th,tw), trunkMat); trunk.position.set(x,th/2,z); forest.add(trunk);
+    const lm=leafMats[i%3];
+    const s1=5+fr()*2.5;
+    const c1=new THREE.Mesh(new THREE.BoxGeometry(s1,s1*0.7,s1), lm); c1.position.set(x,th+s1*0.3,z); c1.rotation.y=fr()*1.5; forest.add(c1);
+    const s2=s1*0.65;
+    const c2=new THREE.Mesh(new THREE.BoxGeometry(s2,s2*0.8,s2), lm); c2.position.set(x+(fr()-0.5),th+s1*0.75+s2*0.3,z+(fr()-0.5)); c2.rotation.y=fr()*1.5; forest.add(c2);
+  }
+  const pathMat=new THREE.MeshLambertMaterial({map:PT.tex(PT.pathCanvas(),[1,6])});
+  for(const a of [0.4, 2.6, 4.4]){
+    const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,30), pathMat);
+    path.rotation.x=-Math.PI/2; path.rotation.z=-a;
+    const rr0=99; path.position.set(Math.cos(a)*rr0, 0.05, Math.sin(a)*rr0); forest.add(path);
+  }
 
-  scene.fog = new THREE.FogExp2(0x3a2430, 0.0115);
-  scene.background = new THREE.Color(0x2a1a2a);
+  // lights
+  env.hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6a5a30, 0.95); scene.add(env.hemi);
+  env.sun = new THREE.DirectionalLight(0xfff0d0, 0.75); env.sun.position.set(-30,40,-20); scene.add(env.sun);
+  env.moon = new THREE.DirectionalLight(0xa8c8ff, 0.25); env.moon.position.set(20,30,30); scene.add(env.moon);
+
+  scene.fog = new THREE.FogExp2(0xd8c4dc, 0.0075);
+  scene.background = new THREE.Color(0xa8d8f8);
 
   // ---------- kart track ----------
   const track = new THREE.Group(); track.visible=false; scene.add(track); env.track=track;
@@ -355,9 +402,9 @@ W.buildWorld = function(scene){
     if(i<SEG){const k=i*2; idx.push(k,k+1,k+2, k+1,k+3,k+2);}
   }
   const rg=new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(verts,3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs,2)); rg.setIndex(idx); rg.computeVertexNormals();
-  const road=new THREE.Mesh(rg, new THREE.MeshLambertMaterial({map:PT.tex(PT.dirtCanvas(),[1,1]), side:THREE.DoubleSide})); track.add(road);
+  const road=new THREE.Mesh(rg, new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.dirtCanvas(), 64, 64, 32, true),[1,1]), side:THREE.DoubleSide})); track.add(road);
   // wooden plank borders
-  const plankMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.woodPlankCanvas('#8a5a2c'))});
+  const plankMat = new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.woodPlankCanvas('#a8703a'), 64, 64, 32, true))});
   const nb=150;
   const borderL=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,0.5,2.4), plankMat, nb);
   const borderR=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,0.5,2.4), plankMat, nb);
@@ -376,17 +423,17 @@ W.buildWorld = function(scene){
   // start line (checkered)
   const chk=PT.mk(64,16), cg=chk.getContext('2d'); for(let i=0;i<8;i++)for(let j=0;j<2;j++){cg.fillStyle=(i+j)%2?'#111':'#eee';cg.fillRect(i*8,j*8,8,8);}
   const startP=W.trackPoint(0); const startH=W.trackTangent(0);
-  const startLine=new THREE.Mesh(new THREE.PlaneGeometry(HW*2, 1.6), new THREE.MeshBasicMaterial({map:PT.tex(chk)}));
+  const startLine=new THREE.Mesh(new THREE.PlaneGeometry(HW*2, 1.6), new THREE.MeshBasicMaterial({map:PT.tex(PT.pixelize(chk, 32, 8, 8, false))}));
   startLine.rotation.x=-Math.PI/2; startLine.rotation.z=-startH; startLine.position.set(startP.x,0.07,startP.z); track.add(startLine);
   // start gate
   const gate=new THREE.Group(); gate.position.copy(startP); gate.rotation.y=startH;
   for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.5,6,0.5), darkWoodMat); p.position.set(s*(HW+1),3,0); gate.add(p);}
   const gb=PT.mk(256,48), gg=gb.getContext('2d'); gg.fillStyle='#5a3418'; gg.fillRect(0,0,256,48); gg.fillStyle='#ffd86b'; gg.font='bold 32px Arial Black, Arial'; gg.textAlign='center'; gg.fillText('PALU  META',128,35);
-  const gbar=new THREE.Mesh(new THREE.BoxGeometry(HW*2+2.5,1.3,0.4), new THREE.MeshLambertMaterial({map:PT.tex(gb)})); gbar.position.y=5.6; gate.add(gbar);
+  const gbar=new THREE.Mesh(new THREE.BoxGeometry(HW*2+2.5,1.3,0.4), new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(gb, 64, 16, 16, false))})); gbar.position.y=5.6; gate.add(gbar);
   track.add(gate);
   // boost pads
   env.boostPads=[];
-  const padTex=PT.tex(PT.glowCanvas('rgba(255,245,180,1)','rgba(255,190,40,.8)'));
+  const padTex=PT.tex(PT.glowCanvas('rgba(255,245,180,1)','rgba(255,190,40,.8)'), null, true);
   [0.18, 0.43, 0.68, 0.88].forEach((t,i)=>{
     const off = (i%2? 2.5 : -2.5); const p=W.trackPoint(t,off);
     const pad=new THREE.Mesh(new THREE.CircleGeometry(1.9,16), new THREE.MeshBasicMaterial({map:padTex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
@@ -419,7 +466,7 @@ W.buildWorld = function(scene){
     const sideR=sideL.clone(); sideR.position.x=0.8; k.add(sideR);
     const wheelGeo=new THREE.CylinderGeometry(0.44,0.44,0.38,8);
     const wheelMat=new THREE.MeshLambertMaterial({color:0x2a2018});
-    const hubMat=new THREE.MeshLambertMaterial({map:PT.tex(PT.woodPlankCanvas('#a0703a'))});
+    const hubMat=new THREE.MeshLambertMaterial({map:PT.tex(PT.pixelize(PT.woodPlankCanvas('#b8804a'), 32, 32, 32, true))});
     const wheels=[];
     for(const [x,z,fr] of [[-0.98,0.9,1],[0.98,0.9,1],[-1.0,-0.9,0],[1.0,-0.9,0]]){
       const wg=new THREE.Group(); wg.position.set(x,0.44,z);

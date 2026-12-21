@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#120b06">
+<meta name="theme-color" content="#4fa3ee">
 <title>PALU — EL MUNDO ES NUESTRO</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='20' y='4' width='24' height='56' rx='4' fill='%23c8904a'/><circle cx='27' cy='22' r='3' fill='%23201008'/><circle cx='37' cy='22' r='3' fill='%23201008'/><path d='M25 34 L39 34' stroke='%23201008' stroke-width='3'/></svg>">
 <style>
@@ -22,7 +22,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .layer>*{pointer-events:auto;}
 
 /* ---------- N64 wood / gold UI ---------- */
-.panel{background:linear-gradient(180deg,rgba(58,32,14,.94),rgba(28,16,8,.96));
+.panel{background:linear-gradient(180deg,rgba(112,64,26,.94),rgba(70,38,16,.96));
  border:3px solid #b8812e;border-radius:14px;box-shadow:0 0 0 2px #2a1708,0 6px 24px rgba(0,0,0,.6),inset 0 0 18px rgba(0,0,0,.5);}
 .title{font-family:"Arial Black","Impact","Trebuchet MS",sans-serif;letter-spacing:2px;
  color:var(--gold2);text-shadow:0 3px 0 #7a4a10,0 5px 0 #3a2008,0 0 18px rgba(255,170,40,.45);}
@@ -37,7 +37,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 /* ---------- MENU ---------- */
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
  padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
- background:linear-gradient(180deg,rgba(10,6,3,.35),rgba(10,6,3,0) 25%,rgba(10,6,3,0) 60%,rgba(10,6,3,.45));}
+ background:linear-gradient(180deg,rgba(20,60,120,.18),rgba(255,255,255,0) 25%,rgba(255,255,255,0) 60%,rgba(20,10,4,.25));}
 #menuHead{text-align:center;pointer-events:none;}
 #menuHead h1{margin:0;font-size:clamp(40px,9vw,84px);line-height:1;}
 #menuHead .sub{font-weight:900;letter-spacing:4px;color:#ffdf8a;font-size:clamp(12px,2.6vw,20px);text-shadow:0 2px 0 #3a2008;}
@@ -58,6 +58,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .chip{flex:1 1 0;min-width:44px;border:2px solid #7a5224;border-radius:9px;background:#2a190c;color:#f3dca8;
  font-family:inherit;font-weight:800;font-size:11px;padding:4px 2px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;}
 .chip canvas{width:30px;height:44px;image-rendering:auto;border-radius:3px;}
+.outfitChip{flex:0 0 auto;min-width:96px;flex-direction:row;gap:6px;}
+#outfitInfo{flex:1;font-size:10px;color:#f3d9a0;font-style:italic;text-align:right;line-height:1.2;}
 .chip.sel{border-color:#ffd86b;box-shadow:0 0 10px rgba(255,200,70,.7);background:#4a2e12;}
 .chip .sw{width:26px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.5);}
 #uploadBtn{white-space:nowrap;}
@@ -104,8 +106,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bossBar{height:12px;background:#2a0c08;border:2px solid #b8812e;border-radius:6px;overflow:hidden;}
 #bossFill{height:100%;width:100%;background:linear-gradient(180deg,#ff6a4a,#a01810);}
 #combo{position:absolute;top:34%;right:8%;font-size:30px;font-weight:900;color:#ffd86b;text-shadow:0 3px 0 #6b3f10;pointer-events:none;transition:transform .1s;}
-#banner{position:absolute;top:26%;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,52px);pointer-events:none;opacity:0;transition:opacity .25s;}
+#banner{position:absolute;top:26%;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,52px);padding:0 10px;line-height:1.1;pointer-events:none;opacity:0;transition:opacity .25s;}
 #banner.show{opacity:1;}
+#banner.long{font-size:clamp(17px,3.8vw,34px);}
+.quipTag{font-size:11px;color:#fff6d0;font-weight:800;margin-top:3px;text-shadow:0 1px 3px #1a3a70,0 0 6px rgba(0,0,0,.5);}
+.creatorQuip{font-size:10px;text-align:center;color:#f3d9a0;font-style:italic;margin:-3px 0 4px;}
 #pauseBtn{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:12;}
 body.bossmode #pauseBtn{left:auto;right:8px;transform:none;top:calc(env(safe-area-inset-top) + 62px);}
 #arena #pauseBtn,#kart #pauseBtn{}
@@ -136,6 +141,21 @@ body.touchdev #keyHint{display:none;}
 @media (min-width:900px) and (min-height:560px){ #creatorModal{align-items:center;justify-content:flex-start;padding-left:22px;} #creatorModal .box{width:340px;max-height:90dvh;} }
 #creatorModal #creator{position:relative;left:auto;top:auto;transform:none;width:100%;}
 #creatorModal .chips{overflow:visible;}
+/* v0.2 compact creator on phones so the tuxedo Palo stays visible above the panel */
+@media (max-width:899px), (max-height:559px){
+  #creator{padding:5px 8px 6px;}
+  #creator h2{margin:0 0 2px;}
+  .creatorQuip{margin:-2px 0 2px;}
+  .crow{margin:3px 0;}
+  .chip{padding:2px 2px 2px;}
+  .chip img{height:36px!important;width:25px!important;}
+  #matChips .chip img{height:16px!important;width:24px!important;}
+  #uploadBtn{padding:5px 8px;}
+  #matInfo{min-height:0;margin-top:1px;}
+  .outfitChip{min-width:0;flex:0 0 auto;padding:2px 8px;}
+  #outfitInfo{font-size:9px;}
+  #menuBtns .btn{padding:8px 10px;}
+}
 </style>
 </head>
 <body>
@@ -148,9 +168,11 @@ body.touchdev #keyHint{display:none;}
       <h1 class="title">PALU</h1>
       <div class="sub">EL MUNDO ES NUESTRO</div>
       <div class="tag">Una historia del universo Twisted Rabbit Stories</div>
+      <div class="quipTag">Parece un juego de niños… hasta que hablan las tablas 🪵</div>
     </div>
     <div id="creator" class="panel">
       <h2>TU PALO. TU IMAGEN. TU HISTORIA.</h2>
+      <div class="creatorQuip">Ponle tu cara. Total, todos terminamos siendo leña.</div>
       <div class="crow">
         <div class="clabel">CARA</div>
         <div class="chips" id="faceChips"></div>
@@ -163,6 +185,11 @@ body.touchdev #keyHint{display:none;}
         <div class="chips" id="matChips"></div>
       </div>
       <div id="matInfo"></div>
+      <div class="crow">
+        <div class="clabel">TRAJE</div>
+        <div class="chips" id="outfitChips"></div>
+        <div id="outfitInfo"></div>
+      </div>
     </div>
     <div id="menuBtns">
       <button class="btn" id="btnFight">🔥 PELEA DE LA FOGATA</button>
@@ -170,7 +197,7 @@ body.touchdev #keyHint{display:none;}
       <button class="btn alt" id="btnStory">📜 HISTORIA</button>
       <button class="btn alt" id="btnOpts">⚙️ OPCIONES</button>
     </div>
-    <div id="menuFoot">Prototipo v0.1 · Estilo N64 · Toca la pantalla para activar el sonido</div>
+    <div id="menuFoot">Prototipo v0.2 · Estilo N64 con píxeles · Toca la pantalla para activar el sonido</div>
   </div>
 
   <!-- HUD -->
@@ -199,16 +226,16 @@ body.touchdev #keyHint{display:none;}
     <div class="box panel">
       <h2 class="title" style="font-size:28px">LA HISTORIA DE PALU</h2>
       <ol class="story">
-        <li><span class="n">1</span><span><b>Los humanos desaparecieron.</b> Nadie sabe por qué. Solo quedaron ruinas, ciudades vacías y silencio.</span></li>
-        <li><span class="n">2</span><span><b>Solo quedaron imágenes.</b> Dibujos, símbolos, fotografías, pinturas en las paredes y pantallas.</span></li>
-        <li><span class="n">3</span><span><b>Nacieron creencias.</b> Los palos encontraron los dibujos de los humanos y los convirtieron en dioses.</span></li>
-        <li><span class="n">4</span><span><b>Construyeron civilizaciones.</b> Cada imagen se convirtió en un dios, con sus ciudades, templos, armas, reglas y leyes.</span></li>
-        <li><span class="n">5</span><span><b>Las diferencias crearon guerras.</b> No todos creían en los mismos dioses, y las guerras trajeron más preguntas.</span></li>
-        <li><span class="n">6</span><span><b>Un palo empezó a contar su historia.</b> La verdadera historia: habló de los dioses, de los humanos, de las imágenes y del misterio.</span></li>
-        <li><span class="n">7</span><span><b>Entonces, una voz habló.</b> Una voz de fuera… no venía de ningún país, venía de afuera. ¿De dónde nadie sabe?</span></li>
-        <li><span class="n">8</span><span><b>Y así, juntos, comenzaron los juegos.</b> Competir, explorar, crear, sobrevivir… y el misterio continúa.</span></li>
+        <li><span class="n">1</span><span><b>Los humanos desaparecieron.</b> Nadie sabe por qué. Dejaron ruinas, ciudades vacías y muchísimas deudas sin pagar.</span></li>
+        <li><span class="n">2</span><span><b>Solo quedaron imágenes.</b> Dibujos, símbolos, fotos y pinturas en las paredes. Los humanos se fueron, pero su ego se quedó enmarcado.</span></li>
+        <li><span class="n">3</span><span><b>Nacieron creencias.</b> Los palos encontraron los dibujos de los humanos y los convirtieron en dioses. Cualquiera con crayones y tiempo libre habría hecho lo mismo.</span></li>
+        <li><span class="n">4</span><span><b>Construyeron civilizaciones.</b> Cada imagen se volvió un dios, con sus ciudades, templos, armas, reglas y leyes. Y, por supuesto, sus impuestos.</span></li>
+        <li><span class="n">5</span><span><b>Las diferencias crearon guerras.</b> Pelearon por cuál dibujo era el verdadero… mientras la fogata, muy contenta, esperaba su leña.</span></li>
+        <li><span class="n">6</span><span><b>Leo, un palo, empezó a contar su historia.</b> La verdadera historia: habló de los dioses, de los humanos, de las imágenes y del misterio. Le aplaudieron poquito. La verdad casi nunca es popular.</span></li>
+        <li><span class="n">7</span><span><b>Entonces, una voz habló.</b> Una voz de fuera… no venía de ningún país, venía de afuera. ¿De dónde? Nadie sabe. Qué considerado de su parte no dejar número de contacto.</span></li>
+        <li><span class="n">8</span><span><b>Y así, juntos, comenzaron los juegos.</b> Competir, explorar, crear, sobrevivir… y, de vez en cuando, terminar de leña en la fogata con una sonrisa. El misterio continúa.</span></li>
       </ol>
-      <div class="credit">Una historia del universo Twisted Rabbit Stories — basado en la historia de Leo.</div>
+      <div class="credit">Una historia del universo Twisted Rabbit Stories — basado en la historia de Leo.<br>Por fuera, un cuento para niños. Por dentro, pura astilla. 🐰🪵</div>
       <div class="closeRow"><button class="btn" data-close="storyModal">VOLVER</button></div>
     </div>
   </div>
@@ -234,7 +261,7 @@ body.touchdev #keyHint{display:none;}
       <div style="display:flex;flex-direction:column;gap:8px">
         <button class="btn" id="resumeBtn">CONTINUAR</button>
         <button class="btn alt" id="pauseCreatorBtn">CAMBIAR MI PALO</button>
-        <button class="btn alt" id="quitBtn">SALIR AL MENÚ</button>
+        <button class="btn alt" id="quitBtn">HUIR AL MENÚ</button>
       </div>
       <div class="credit" id="pauseNote"></div>
     </div>
@@ -258,7 +285,7 @@ body.touchdev #keyHint{display:none;}
     <div class="box panel" id="creatorModalBox"></div>
   </div>
 
-  <div id="loading" class="title">CARGANDO PALU…</div>
+  <div id="loading" class="title">TALLANDO PALOS…</div>
   <div id="err"></div>
 </div>
 <script src="lib/three.min.js"></script>

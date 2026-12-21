@@ -6,17 +6,17 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;r
 function rnd(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 
 T.MATERIALS = {
- madera:{name:'Madera',desc:'Equilibrado',vel:1.00,vida:1.00,dano:1.00,atk:1.00,dash:1.00,salto:1.00,crit:1.00,pts:1.00,metal:0.0,shine:10,
+ madera:{name:'Madera',desc:'Nació para ser mueble',vel:1.00,vida:1.00,dano:1.00,atk:1.00,dash:1.00,salto:1.00,crit:1.00,pts:1.00,metal:0.0,shine:10,
    stats:'vel 100% · vida 100% · daño 100%'},
- piedra:{name:'Piedra',desc:'Tanque',vel:0.84,vida:1.45,dano:1.15,atk:0.90,dash:0.9,salto:0.9,crit:1.00,pts:1.00,metal:0.0,shine:4,
+ piedra:{name:'Piedra',desc:'Dura por fuera, puro trauma por dentro',vel:0.84,vida:1.45,dano:1.15,atk:0.90,dash:0.9,salto:0.9,crit:1.00,pts:1.00,metal:0.0,shine:4,
    stats:'vida 145% · daño 115% · vel 84%'},
- hierro:{name:'Hierro',desc:'Guerrero',vel:0.92,vida:1.25,dano:1.30,atk:1.00,dash:1.0,salto:0.95,crit:1.00,pts:1.00,metal:0.55,shine:40,
+ hierro:{name:'Hierro',desc:'Se oxida de tanto llorar',vel:0.92,vida:1.25,dano:1.30,atk:1.00,dash:1.0,salto:0.95,crit:1.00,pts:1.00,metal:0.55,shine:40,
    stats:'vida 125% · daño 130% · vel 92%'},
- cobre:{name:'Cobre',desc:'Relámpago',vel:1.12,vida:0.95,dano:0.95,atk:1.35,dash:1.35,salto:1.0,crit:1.00,pts:1.00,metal:0.6,shine:50,
+ cobre:{name:'Cobre',desc:'Rápido como un chisme familiar',vel:1.12,vida:0.95,dano:0.95,atk:1.35,dash:1.35,salto:1.0,crit:1.00,pts:1.00,metal:0.6,shine:50,
    stats:'ataque rápido · dash corto · vel 112%'},
- oro:{name:'Oro',desc:'Rey',vel:1.00,vida:1.10,dano:1.05,atk:1.00,dash:1.0,salto:1.0,crit:1.00,pts:1.50,metal:0.85,shine:90,
+ oro:{name:'Oro',desc:'Brilla mucho, terapia pendiente',vel:1.00,vida:1.10,dano:1.05,atk:1.00,dash:1.0,salto:1.0,crit:1.00,pts:1.50,metal:0.85,shine:90,
    stats:'brillo metálico · +50% puntos · vida 110%'},
- cristal:{name:'Cristal',desc:'Ágil',vel:1.20,vida:0.80,dano:1.00,atk:1.05,dash:1.1,salto:1.30,crit:1.40,pts:1.00,metal:0.2,shine:120,
+ cristal:{name:'Cristal',desc:'Frágil como tu autoestima',vel:1.20,vida:0.80,dano:1.00,atk:1.05,dash:1.1,salto:1.30,crit:1.40,pts:1.00,metal:0.2,shine:120,
    stats:'vel 120% · salto alto · críticos 140% · vida 80%'}
 };
 T.MAT_ORDER = ['madera','piedra','hierro','cobre','oro','cristal'];
@@ -27,7 +27,7 @@ T.materialCanvas = function(mat, w, h, seed){
   const c=mk(w,h), g=c.getContext('2d'), R=rnd(seed);
   if(mat==='madera'){
     const grd=g.createLinearGradient(0,0,w,0);
-    grd.addColorStop(0,'#8a5526');grd.addColorStop(.25,'#c48a45');grd.addColorStop(.55,'#b67836');grd.addColorStop(.8,'#d49a52');grd.addColorStop(1,'#7c4a1e');
+    grd.addColorStop(0,'#a4662c');grd.addColorStop(.25,'#d99a4e');grd.addColorStop(.55,'#cc8a3e');grd.addColorStop(.8,'#e8ac5c');grd.addColorStop(1,'#94581f');
     g.fillStyle=grd;g.fillRect(0,0,w,h);
     for(let i=0;i<26;i++){
       const x=R()*w; g.strokeStyle='rgba('+(70+R()*40|0)+','+(35+R()*25|0)+',10,'+(0.18+R()*0.3)+')';
@@ -100,8 +100,8 @@ T.materialCanvas = function(mat, w, h, seed){
 };
 
 /* ---------- faces (drawn on transparent canvas; caller draws background) ---------- */
-T.FACES = ['clasico','rey','calavera','rana'];
-T.FACE_NAMES = {clasico:'Palo Clásico',rey:'Rey Dibujo',calavera:'Calavera',rana:'Rana',custom:'Tu imagen'};
+T.FACES = ['sonrisa','clasico','rey','calavera','rana'];
+T.FACE_NAMES = {sonrisa:'Sonrisita',clasico:'Palo Clásico',rey:'Rey Dibujo',calavera:'Calavera',rana:'Rana',custom:'Tu imagen'};
 
 function ink(g,col){g.strokeStyle=col||'#1c1008';g.fillStyle=col||'#1c1008';g.lineCap='round';g.lineJoin='round';}
 
@@ -109,7 +109,20 @@ T.drawFace = function(g, kind, w, h){
   // drawing area: face occupies upper ~55% of the plank front
   g.save();
   const cx=w/2;
-  if(kind==='clasico'){
+  if(kind==='sonrisa'){
+    ink(g);
+    // cute smiley: two round black eyes + smile
+    g.beginPath();g.arc(w*0.34,h*0.22,w*0.085,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(w*0.66,h*0.22,w*0.085,0,Math.PI*2);g.fill();
+    g.fillStyle='#ffffff';
+    g.beginPath();g.arc(w*0.365,h*0.20,w*0.028,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(w*0.685,h*0.20,w*0.028,0,Math.PI*2);g.fill();
+    ink(g);
+    g.lineWidth=w*0.05;
+    g.beginPath();g.arc(cx,h*0.29,w*0.2,0.15*Math.PI,0.85*Math.PI);g.stroke();
+    // rosy cheeks
+    g.fillStyle='rgba(235,90,70,.35)';g.beginPath();g.arc(w*0.2,h*0.31,w*0.06,0,Math.PI*2);g.fill();g.beginPath();g.arc(w*0.8,h*0.31,w*0.06,0,Math.PI*2);g.fill();
+  } else if(kind==='clasico'){
     ink(g);
     // angry brows
     g.lineWidth=w*0.07;
@@ -171,8 +184,60 @@ T.drawFace = function(g, kind, w, h){
   g.restore();
 };
 
+/* ---------- outfits ---------- */
+T.OUTFITS = ['esmoquin','clasico'];
+T.OUTFIT_NAMES = {esmoquin:'Esmoquin', clasico:'Sin traje'};
+T.OUTFIT_DESC = {esmoquin:'Esmoquin · Vestido para su propio funeral (con estilo)', clasico:'Sin traje · Como vino al mundo: desnudo y astillado'};
+
+/* pixelated black tuxedo: drawn on lower ~half of the plank. view: 'front' | 'back' | 'side' */
+T.drawTux = function(g, w, h, view){
+  const top=h*0.52;
+  g.save();
+  // jacket base
+  g.fillStyle='#17171c'; g.fillRect(0,top,w,h-top);
+  // pixel shading bands
+  g.fillStyle='#23232b'; g.fillRect(0,top,w*0.12,h-top);
+  g.fillStyle='#0e0e12'; g.fillRect(w*0.9,top,w*0.1,h-top);
+  g.fillStyle='#2c2c36'; g.fillRect(0,top,w,h*0.015); // shoulder highlight line
+  if(view==='front'){
+    // white shirt V
+    g.fillStyle='#f6f4ee';
+    g.beginPath();g.moveTo(w*0.34,top);g.lineTo(w*0.66,top);g.lineTo(w*0.5,h*0.86);g.closePath();g.fill();
+    // shirt buttons
+    g.fillStyle='#b8b4a8';
+    g.fillRect(w*0.47,h*0.72,w*0.06,h*0.018); g.fillRect(w*0.47,h*0.79,w*0.06,h*0.018);
+    // lapels
+    g.fillStyle='#26262e'; g.strokeStyle='#050507'; g.lineWidth=Math.max(1,w*0.02);
+    g.beginPath();g.moveTo(w*0.2,top);g.lineTo(w*0.4,top);g.lineTo(w*0.5,h*0.74);g.lineTo(w*0.3,h*0.66);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.moveTo(w*0.8,top);g.lineTo(w*0.6,top);g.lineTo(w*0.5,h*0.74);g.lineTo(w*0.7,h*0.66);g.closePath();g.fill();g.stroke();
+    // satin lapel sheen
+    g.fillStyle='#34343f';
+    g.beginPath();g.moveTo(w*0.24,top+h*0.01);g.lineTo(w*0.36,top+h*0.01);g.lineTo(w*0.44,h*0.68);g.lineTo(w*0.34,h*0.64);g.closePath();g.fill();
+    // bow tie
+    g.fillStyle='#0a0a0d'; g.strokeStyle='#000';
+    g.beginPath();g.moveTo(w*0.5,h*0.565);g.lineTo(w*0.34,h*0.535);g.lineTo(w*0.34,h*0.6);g.closePath();g.fill();
+    g.beginPath();g.moveTo(w*0.5,h*0.565);g.lineTo(w*0.66,h*0.535);g.lineTo(w*0.66,h*0.6);g.closePath();g.fill();
+    g.fillStyle='#3a3a46'; g.fillRect(w*0.465,h*0.545,w*0.07,h*0.04);
+    // jacket buttons
+    g.fillStyle='#4a4a56'; g.fillRect(w*0.47,h*0.9,w*0.06,h*0.02);
+    // pocket square
+    g.fillStyle='#f6f4ee'; g.fillRect(w*0.7,h*0.7,w*0.1,h*0.025);
+  } else if(view==='back'){
+    // back seam + collar
+    g.fillStyle='#0e0e12'; g.fillRect(w*0.48,h*0.62,w*0.04,h*0.38);
+    g.fillStyle='#26262e'; g.fillRect(w*0.3,top,w*0.4,h*0.05);
+    g.fillStyle='#f6f4ee'; g.fillRect(w*0.4,top,w*0.2,h*0.02); // shirt collar peeking
+  } else {
+    // side: sleeve edge / jacket side, shirt collar hint at top
+    g.fillStyle='#0e0e12'; g.fillRect(w*0.45,top,w*0.06,h-top);
+  }
+  // bottom hem outline
+  g.fillStyle='#050507'; g.fillRect(0,h*0.985,w,h*0.015);
+  g.restore();
+};
+
 /* front face texture = material + face (preset or custom image) */
-T.frontCanvas = function(mat, face, customImg, seed){
+T.frontCanvas = function(mat, face, customImg, seed, outfit){
   const w=128,h=256;
   const c=T.materialCanvas(mat,w,h,seed);
   const g=c.getContext('2d');
@@ -189,25 +254,33 @@ T.frontCanvas = function(mat, face, customImg, seed){
     g.strokeStyle='rgba(30,16,6,.8)';g.lineWidth=3;g.strokeRect(px-3,py-3,pw+6,ph+6);
     // little tape corners
     g.fillStyle='rgba(230,210,150,.7)';g.fillRect(px-8,py-6,16,7);g.fillRect(px+pw-8,py+ph-1,16,7);
-  } else {
+} else {
     T.drawFace(g, face||'clasico', w, h);
   }
+  if(outfit==='esmoquin') T.drawTux(g, w, h, 'front');
+  return c;
+};
+
+/* side/back of the torso (material + optional tuxedo). view: 'side' | 'back' */
+T.bodyCanvas = function(mat, outfit, view, seed){
+  const c=T.materialCanvas(mat,128,256,seed);
+  if(outfit==='esmoquin') T.drawTux(c.getContext('2d'), 128, 256, view||'side');
   return c;
 };
 
 /* ---------- environment textures ---------- */
 T.groundCanvas = function(){
   const w=256,h=256,c=mk(w,h),g=c.getContext('2d'),R=rnd(42);
-  g.fillStyle='#4a3a22';g.fillRect(0,0,w,h);
+  g.fillStyle='#5e7a2e';g.fillRect(0,0,w,h);
   for(let i=0;i<2600;i++){
     const r=R();
-    if(r<0.45) g.fillStyle='rgba('+(60+R()*40|0)+','+(70+R()*40|0)+','+(25+R()*20|0)+','+(0.3+R()*0.4)+')'; // grass
+    if(r<0.62) g.fillStyle='rgba('+(80+R()*50|0)+','+(130+R()*60|0)+','+(35+R()*25|0)+','+(0.3+R()*0.4)+')'; // grass
     else if(r<0.8) g.fillStyle='rgba('+(90+R()*50|0)+','+(60+R()*30|0)+','+(30+R()*20|0)+','+(0.3+R()*0.4)+')'; // dirt
     else g.fillStyle='rgba('+(30+R()*20|0)+','+(22+R()*14|0)+','+(10+R()*10|0)+','+(0.3+R()*0.4)+')';
     g.fillRect(R()*w,R()*h,1+R()*4,1+R()*3);
   }
   // grass tufts
-  for(let i=0;i<160;i++){const x=R()*w,y=R()*h;g.strokeStyle='rgba('+(80+R()*50|0)+','+(100+R()*50|0)+',30,.7)';g.lineWidth=1;
+  for(let i=0;i<160;i++){const x=R()*w,y=R()*h;g.strokeStyle='rgba('+(110+R()*50|0)+','+(170+R()*60|0)+',50,.75)';g.lineWidth=1;
     g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y-4-R()*3);g.moveTo(x,y);g.lineTo(x+2,y-5-R()*3);g.stroke();}
   // pebbles
   for(let i=0;i<40;i++){g.fillStyle='rgba(140,130,115,.6)';g.beginPath();g.ellipse(R()*w,R()*h,1.5+R()*2,1+R()*1.5,0,0,Math.PI*2);g.fill();}
@@ -249,16 +322,14 @@ T.stoneCanvas = function(){
 T.skyCanvas = function(){
   const w=512,h=256,c=mk(w,h),g=c.getContext('2d'),R=rnd(3);
   const grd=g.createLinearGradient(0,0,0,h);
-  grd.addColorStop(0,'#0d0a22');grd.addColorStop(.35,'#2a1d3e');grd.addColorStop(.6,'#6a3a3a');grd.addColorStop(.8,'#b8622e');grd.addColorStop(1,'#d8863a');
+  grd.addColorStop(0,'#2f7fe0');grd.addColorStop(.35,'#5fb0f2');grd.addColorStop(.6,'#a8d8f8');grd.addColorStop(.8,'#ffd2a0');grd.addColorStop(1,'#ffb36b');
   g.fillStyle=grd;g.fillRect(0,0,w,h);
-  // stars
-  for(let i=0;i<140;i++){const y=R()*h*0.5;g.fillStyle='rgba(255,240,210,'+(0.2+R()*0.7)*(1-y/(h*0.55))+')';g.fillRect(R()*w,y,1.3,1.3);}
-  // moon
-  g.fillStyle='rgba(240,230,200,.85)';g.beginPath();g.arc(w*0.78,h*0.2,14,0,Math.PI*2);g.fill();
-  g.fillStyle='rgba(13,10,34,.35)';g.beginPath();g.arc(w*0.78+5,h*0.2-3,12,0,Math.PI*2);g.fill();
-  // clouds
-  for(let i=0;i<18;i++){const x=R()*w,y=h*(0.25+R()*0.4);g.fillStyle='rgba('+(40+R()*40|0)+','+(25+R()*20|0)+','+(35+R()*20|0)+','+(0.25+R()*0.3)+')';
-    g.beginPath();g.ellipse(x,y,30+R()*70,6+R()*10,0,0,Math.PI*2);g.fill();}
+  // friendly cartoon sun
+  g.fillStyle='rgba(255,240,170,.55)';g.beginPath();g.arc(w*0.78,h*0.62,40,0,Math.PI*2);g.fill();
+  g.fillStyle='#fff3b0';g.beginPath();g.arc(w*0.78,h*0.62,22,0,Math.PI*2);g.fill();
+  // puffy cheerful clouds
+  for(let i=0;i<16;i++){const x=R()*w,y=h*(0.12+R()*0.45);
+    for(let k=0;k<4;k++){g.fillStyle='rgba(255,255,255,'+(0.55+R()*0.35)+')';g.beginPath();g.ellipse(x+k*22-30,y+(k%2)*5,22+R()*14,10+R()*6,0,0,Math.PI*2);g.fill();}}
   return c;
 };
 T.glowCanvas = function(inner, outer){
@@ -324,9 +395,47 @@ T.bannerCanvas = function(kind, color){
   return c;
 };
 
-T.tex = function(canvas, repeat){
+/* N64 pixel look: downscale to a small texel grid, snap to 5 bits/channel (RGBA5551-ish), optional ordered dither */
+const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+T.pixelize = function(src, tw, th, levels, dither){
+  tw=Math.max(1,Math.round(tw)); th=Math.max(1,Math.round(th));
+  const c=mk(tw,th), g=c.getContext('2d');
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+  g.drawImage(src,0,0,tw,th);
+  const img=g.getImageData(0,0,tw,th), d=img.data;
+  levels=levels||32; const step=255/(levels-1);
+  for(let y=0;y<th;y++) for(let x=0;x<tw;x++){
+    const i=(y*tw+x)*4;
+    const off=dither? ((BAYER[y&3][x&3]/16)-0.5)*step*0.9 : 0;
+    for(let k=0;k<3;k++){ let v=d[i+k]+off; v=Math.round(v/step)*step; d[i+k]=v<0?0:v>255?255:v; }
+  }
+  g.putImageData(img,0,0);
+  return c;
+};
+/* smooth=true keeps soft sprites (glows, flames, shadows, floating text) */
+/* blocky pixel leaves for forest trees */
+T.leafCanvas = function(base){
+  const w=32,h=32,c=mk(w,h),g=c.getContext('2d'),R=rnd(23);
+  g.fillStyle=base||'#3f9a2e'; g.fillRect(0,0,w,h);
+  const cols=['#2f7d22','#56b83a','#7ad14a','#266b1c','#8fe05a'];
+  for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2){ if(R()<0.55){ g.fillStyle=cols[Math.floor(R()*cols.length)]; g.fillRect(x,y,2,2);} }
+  return c;
+};
+/* dirt path */
+T.pathCanvas = function(){
+  const w=32,h=64,c=mk(w,h),g=c.getContext('2d'),R=rnd(31);
+  g.fillStyle='#b9854c'; g.fillRect(0,0,w,h);
+  const cols=['#a3723c','#cf9c5e','#8f6230','#dcae70'];
+  for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2){ if(R()<0.5){ g.fillStyle=cols[Math.floor(R()*cols.length)]; g.fillRect(x,y,2,2);} }
+  // edge grass blades
+  for(let i=0;i<14;i++){ g.fillStyle='#6fae3a'; const y=Math.floor(R()*h/2)*2; g.fillRect(R()<0.5?0:w-2,y,2,2); }
+  return c;
+};
+
+T.tex = function(canvas, repeat, smooth){
   const t=new THREE.CanvasTexture(canvas);
-  t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;
+  if(smooth){ t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true; }
+  else { t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false; }
   if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);}
   if(THREE.sRGBEncoding) t.encoding=THREE.sRGBEncoding;
   return t;
