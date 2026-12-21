@@ -126,9 +126,12 @@ const profile = {
   mat: store.get('mat','madera'),
   face: store.get('face','sonrisa'),
   outfit: store.get('outfit','esmoquin'),
-  customImg: null
+  robe: store.get('robe','azul'),
+  customImg: null,
+  drawImg: null
 };
 if(!PT.OUTFITS.includes(profile.outfit)) profile.outfit='esmoquin';
+if(!PT.ROBE_COLORS.some(c=>c[0]===profile.robe)) profile.robe='azul';
 if(profile.face!=='custom' && !PT.FACES.includes(profile.face)) profile.face='sonrisa';
 if(!PT.MATERIALS[profile.mat]) profile.mat='madera';
 const customImageEl = new Image();
@@ -140,8 +143,19 @@ function loadCustomFromStore(cb){
   customImageEl.src=d;
 }
 
+/* finger-drawn face (loaded from storage) */
+const drawImageEl = new Image();
+function loadDrawFromStore(cb){
+  const d = store.get('drawImg', null);
+  if(!d){ cb&&cb(); return; }
+  drawImageEl.onload=()=>{ profile.drawImg=drawImageEl; cb&&cb(); };
+  drawImageEl.onerror=()=>{ cb&&cb(); };
+  drawImageEl.src=d;
+}
+
 /* preview palo (menu) */
-const preview = PW.createPalo({mat:profile.mat, face:profile.face, customImg:null, club:true, outfit:profile.outfit});
+const faceImg = ()=> profile.face==='dibujo' ? profile.drawImg : profile.customImg;
+const preview = PW.createPalo({mat:profile.mat, face:profile.face, customImg:null, club:true, outfit:profile.outfit, robe:profile.robe});
 scene.add(preview.root);
 const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,0.5,10), env.stoneMat);
 pedestal.position.y=0.25; scene.add(pedestal);
@@ -269,12 +283,14 @@ function faceThumb(kind){
   if(kind==='custom'){
     if(profile.customImg){ g.save(); g.beginPath(); g.rect(6,5,48,36); g.clip(); const im=profile.customImg; const s=Math.max(48/im.width,36/im.height); g.drawImage(im, 6+(48-im.width*s)/2, 5+(36-im.height*s)/2, im.width*s, im.height*s); g.restore(); g.strokeStyle='#201008'; g.lineWidth=2; g.strokeRect(6,5,48,36);}
     else { g.fillStyle='#201008'; g.font='bold 26px Arial'; g.textAlign='center'; g.fillText('📷',30,36); }
+  } else if(kind==='dibujo'){
+    if(profile.drawImg){ const px=PT.pixelize(big,30,44,32,true); px.getContext('2d').drawImage(profile.drawImg,0,0,30,44); return px.toDataURL(); }
   } else PT.drawFace(g, kind, 60, 88);
   return PT.pixelize(big, 30, 44, 32, true).toDataURL();
 }
 function buildChips(){
   faceChips.innerHTML='';
-  const kinds = PT.FACES.concat(profile.customImg?['custom']:[]);
+  const kinds = PT.FACES.concat(profile.customImg?['custom']:[]).concat(profile.drawImg?['dibujo']:[]);
   kinds.forEach(k=>{
     const b=document.createElement('button'); b.className='chip'+(profile.face===k?' sel':''); b.dataset.face=k;
     const img=document.createElement('img'); img.src=faceThumb(k); img.style.imageRendering='pixelated'; img.style.width='30px'; img.style.height='44px'; img.style.borderRadius='3px';
@@ -297,7 +313,7 @@ function outfitThumb(o){
   const big=PT.mk(60,88), g=big.getContext('2d');
   g.drawImage(PT.materialCanvas('madera',60,88,5),0,0);
   PT.drawFace(g,'sonrisa',60,88);
-  if(o==='esmoquin') PT.drawTux(g,60,88,'front');
+  PT.drawOutfit(g,60,88,o,'front',profile.robe);
   return PT.pixelize(big, 30, 44, 32, true).toDataURL();
 }
 function buildOutfitChips(){
@@ -311,13 +327,25 @@ function buildOutfitChips(){
     outfitChips.appendChild(b);
   });
   const d=$('outfitInfo'); if(d) d.textContent=PT.OUTFIT_DESC[profile.outfit];
+  buildRobeDots();
+}
+const robeDots=$('robeDots');
+function buildRobeDots(){
+  if(!robeDots) return;
+  const row=$('robeRow'); if(row) row.classList.toggle('hidden', profile.outfit!=='bata');
+  robeDots.innerHTML='';
+  PT.ROBE_COLORS.forEach(([id,hex])=>{
+    const b=document.createElement('button'); b.className='robeDot'+(profile.robe===id?' sel':''); b.style.background=hex; b.dataset.robe=id; b.setAttribute('aria-label','Bata '+id);
+    b.onclick=()=>{ profile.robe=id; store.set('robe',id); Audio.sfx('click'); refreshLook(); applyOutfitInMatch(); };
+    robeDots.appendChild(b);
+  });
 }
 function applyOutfitInMatch(){
-  if(G.state==='arena' && arena.player) PW.setPaloLook(arena.player, profile.mat, profile.face, profile.customImg, profile.outfit);
-  if(G.state==='kart' && kart.list[0]) PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, profile.customImg, profile.outfit);
+  if(G.state==='arena' && arena.player) PW.setPaloLook(arena.player, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe);
+  if(G.state==='kart' && kart.list[0]) PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe);
 }
 function refreshLook(){
-  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg, profile.outfit);
+  PW.setPaloLook(preview, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe);
   buildChips();
   buildOutfitChips();
   const M=PT.MATERIALS[profile.mat];
@@ -357,11 +385,233 @@ $('fileInput').onchange=(e)=>{
   e.target.value='';
 };
 
+/* ======================= DIBUJAR CARA (finger pixel editor) ======================= */
+const Draw = {
+  W:64, H:128, color:'#141414', brush:1, eraser:false, guide:true, drawing:false, last:null, undo:[], pid:null,
+  colors:[['Negro','#141414'],['Blanco','#ffffff'],['Rojo','#e02a2a'],['Amarillo','#ffd62a'],['Verde','#3cb843'],['Azul','#2a6ae0'],['Rosa','#ff7ac0'],['Café','#7a4a22']],
+  init(){
+    this.pad=$('pad'); this.ctx=this.pad.getContext('2d'); this.guideC=$('padGuide');
+    const row=$('colorRow');
+    this.colors.forEach(([name,hex])=>{
+      const b=document.createElement('button'); b.className='swatch'+(hex===this.color?' sel':''); b.style.background=hex; b.dataset.color=hex; b.title=name; b.setAttribute('aria-label',name);
+      b.onclick=()=>{ this.color=hex; this.eraser=false; this.syncTools(); Audio.sfx('click'); };
+      row.appendChild(b);
+    });
+    document.querySelectorAll('#brushRow .tbtn2').forEach(b=>b.onclick=()=>{ this.brush=+b.dataset.brush; this.syncTools(); Audio.sfx('click'); });
+    $('eraserBtn').onclick=()=>{ this.eraser=!this.eraser; this.syncTools(); Audio.sfx('click'); };
+    $('undoBtn').onclick=()=>{ this.doUndo(); };
+    $('clearDrawBtn').onclick=()=>{ this.pushUndo(); this.ctx.clearRect(0,0,this.W,this.H); Audio.sfx('swing'); };
+    $('guideBtn').onclick=()=>{ this.guide=!this.guide; this.drawGuide(); this.syncTools(); Audio.sfx('click'); };
+    $('drawBtn').onclick=()=>{ Audio.sfx('click'); this.open(); };
+    $('applyDrawBtn').onclick=()=>{ this.apply(); };
+    $('cancelDrawBtn').onclick=()=>{ this.close(); Audio.sfx('click'); };
+    const pd=this.pad;
+    pd.addEventListener('pointerdown',(e)=>this.down(e));
+    pd.addEventListener('pointermove',(e)=>this.move(e));
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>pd.addEventListener(t,(e)=>this.up(e)));
+    pd.addEventListener('touchstart',(e)=>e.preventDefault(),{passive:false});
+    pd.addEventListener('touchmove',(e)=>e.preventDefault(),{passive:false});
+  },
+  syncTools(){
+    document.querySelectorAll('#colorRow .swatch').forEach(b=>b.classList.toggle('sel', !this.eraser && b.dataset.color===this.color));
+    document.querySelectorAll('#brushRow .tbtn2').forEach(b=>b.classList.toggle('sel', +b.dataset.brush===this.brush));
+    $('eraserBtn').classList.toggle('sel', this.eraser);
+    $('guideBtn').textContent = this.guide? '🪵 GUÍA: SÍ' : '🪵 GUÍA: NO';
+    $('undoBtn').disabled = this.undo.length===0; $('undoBtn').style.opacity = this.undo.length? 1 : .5;
+  },
+  drawGuide(){
+    const g=this.guideC.getContext('2d');
+    g.clearRect(0,0,this.W,this.H);
+    if(!this.guide){ this.guideC.style.background='#2a2118'; return; }
+    this.guideC.style.background='';
+    // current material, pixelated like the Palo, slightly faded
+    const m=PT.pixelize(PT.materialCanvas(profile.mat,128,256,5), this.W, this.H, 32, true);
+    g.drawImage(m,0,0);
+    g.fillStyle='rgba(255,240,210,.18)'; g.fillRect(0,0,this.W,this.H);
+    // faint guide: where the preset face sits (eyes / mouth) + tuxedo zone
+    g.save();
+    g.globalAlpha=0.28; g.strokeStyle='#1a0c04'; g.lineWidth=1; g.setLineDash([2,2]);
+    g.beginPath(); g.arc(this.W*0.34, this.H*0.22, 4, 0, Math.PI*2); g.stroke();
+    g.beginPath(); g.arc(this.W*0.66, this.H*0.22, 4, 0, Math.PI*2); g.stroke();
+    g.beginPath(); g.arc(this.W*0.5, this.H*0.29, 11, 0.15*Math.PI, 0.85*Math.PI); g.stroke();
+    g.restore();
+    if(profile.outfit && profile.outfit!=='clasico'){
+      g.save(); g.globalAlpha=0.22; g.fillStyle='#000'; g.fillRect(0, this.H*0.52, this.W, this.H*0.48);
+      g.fillStyle='#fff'; g.globalAlpha=0.18; g.beginPath(); g.moveTo(this.W*0.36,this.H*0.52); g.lineTo(this.W*0.64,this.H*0.52); g.lineTo(this.W*0.5,this.H*0.84); g.closePath(); g.fill();
+      g.restore();
+    }
+  },
+  open(){
+    this.ctx.clearRect(0,0,this.W,this.H);
+    if(profile.drawImg){ this.ctx.imageSmoothingEnabled=false; this.ctx.drawImage(profile.drawImg,0,0,this.W,this.H); }
+    this.undo=[]; this.eraser=false; this.drawing=false;
+    this.drawGuide(); this.syncTools();
+    openModal('drawModal');
+  },
+  close(){ closeModal('drawModal'); },
+  pushUndo(){
+    this.undo.push(this.ctx.getImageData(0,0,this.W,this.H));
+    if(this.undo.length>10) this.undo.shift();
+    this.syncTools();
+  },
+  doUndo(){
+    const d=this.undo.pop(); if(!d) return;
+    this.ctx.putImageData(d,0,0); this.syncTools(); Audio.sfx('click');
+  },
+  cell(e){
+    const r=this.pad.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)/r.width*this.W), y=Math.floor((e.clientY-r.top)/r.height*this.H);
+    return [Math.max(0,Math.min(this.W-1,x)), Math.max(0,Math.min(this.H-1,y))];
+  },
+  stamp(x,y){
+    const b=this.brush, o=Math.floor((b-1)/2);
+    if(this.eraser) this.ctx.clearRect(x-o,y-o,b,b);
+    else { this.ctx.fillStyle=this.color; this.ctx.fillRect(x-o,y-o,b,b); }
+  },
+  line(a,b){
+    let [x0,y0]=a, [x1,y1]=b;
+    const dx=Math.abs(x1-x0), dy=Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1;
+    let err=dx-dy;
+    for(;;){ this.stamp(x0,y0); if(x0===x1&&y0===y1) break; const e2=2*err; if(e2>-dy){err-=dy; x0+=sx;} if(e2<dx){err+=dx; y0+=sy;} }
+  },
+  down(e){
+    if(this.drawing) return;
+    e.preventDefault();
+    this.drawing=true; this.pid=e.pointerId;
+    try{ this.pad.setPointerCapture(e.pointerId); }catch(_){}
+    this.pushUndo();
+    const c=this.cell(e); this.last=c; this.stamp(c[0],c[1]);
+  },
+  move(e){
+    if(!this.drawing || (this.pid!==null && e.pointerId!==this.pid)) return;
+    e.preventDefault();
+    const c=this.cell(e);
+    if(this.last && c[0]===this.last[0] && c[1]===this.last[1]) return;
+    this.line(this.last||c, c); this.last=c;
+  },
+  up(e){
+    if(!this.drawing || (this.pid!==null && e.pointerId!==this.pid)) return;
+    this.drawing=false; this.pid=null; this.last=null;
+  },
+  apply(){
+    const data=this.pad.toDataURL('image/png');
+    const im=new Image();
+    im.onload=()=>{
+      profile.drawImg=im; profile.face='dibujo';
+      store.set('drawImg',data); store.set('face','dibujo');
+      refreshLook(); applyOutfitInMatch();
+      const msg=$('uploadMsg'); msg.style.color='#9fe39f'; msg.textContent='¡Tu dibujo ya está en tu Palo! ✔ Hecho a mano, como tus traumas.';
+      this.close(); Audio.sfx('pickup');
+    };
+    im.src=data;
+  }
+};
+Draw.init();
+
 /* modals */
 function openModal(id){ $(id).classList.remove('hidden'); }
 function closeModal(id){ $(id).classList.add('hidden'); }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ closeModal(b.dataset.close); Audio.sfx('click'); });
-$('btnStory').onclick=()=>{ openModal('storyModal'); Audio.sfx('click'); };
+/* ======================= HISTORIA: 10 storyboard slides ======================= */
+const STORY = [
+  {t:'<b>Los humanos desaparecieron.</b> Nadie sabe por qué. Dejaron ruinas, ciudades vacías y un montón de deudas sin pagar.', art:'ruinas'},
+  {t:'<b>Solo quedaron imágenes.</b> Dibujos, símbolos, fotos y pinturas en las paredes. Los humanos se fueron, pero su ego se quedó enmarcado.', art:'imagenes'},
+  {t:'<b>Los dibujos se volvieron dioses.</b> Los palos encontraron las imágenes de los humanos y les rezaron. Cualquiera con crayones y tiempo libre habría hecho lo mismo.', art:'dioses'},
+  {t:'<b>Templos, leyendas y guerras.</b> Cada imagen tuvo su ciudad, su templo, sus reglas y sus impuestos. Luego pelearon por cuál dibujo era el verdadero… y la fogata esperaba su leña.', art:'templos'},
+  {t:'<b>Un palo recordaba.</b> Leo empezó a contar la verdadera historia: los dioses, los humanos, las imágenes y el misterio. Le aplaudieron poquito. La verdad casi nunca es popular.', art:'leo'},
+  {t:'<b>Entonces habló una voz.</b> Una voz de fuera… no venía de ningún país, venía de afuera. ¿De dónde? Nadie sabe. Qué amable de su parte no dejar número de contacto.', art:'voz'},
+  {t:'<b>Materiales con personalidad.</b> Madera, piedra, hierro, cobre, oro y cristal: cada palo elige de qué estar hecho… y de qué trauma estar hecho también.', art:'materiales'},
+  {t:'<b>Habilidades y caos.</b> Golpear, saltar, hacer dash, derrapar en kart. Todo muy divertido, hasta que alguien termina de leña en la fogata con una sonrisa.', art:'caos'},
+  {t:'<b>Leo miró hacia arriba.</b> Más allá del cielo de los palos hay otro viaje: la aventura espacial de Leo en Twisted Rabbit Stories. Todas las historias, músicas y mundos están conectados.', art:'espacio'},
+  {t:'<b>Y así comenzaron los juegos.</b> Competir, explorar, crear, sobrevivir. Tu palo, tu imagen, tu historia. El misterio continúa… y la fogata también.', art:'juegos'}
+];
+const Story = {
+  i:0,
+  init(){
+    const dots=$('storyDots');
+    STORY.forEach((_,k)=>{ const d=document.createElement('span'); d.className='sdot'; dots.appendChild(d); });
+    $('storyPrev').onclick=()=>{ if(this.i>0){ this.i--; this.show(); Audio.sfx('click'); } };
+    $('storyNext').onclick=()=>{ if(this.i<STORY.length-1){ this.i++; this.show(); Audio.sfx('click'); } else { this.finish(false); } };
+    $('storySkipBtn').onclick=()=>{ this.finish(true); };
+    $('storyCloseBtn').onclick=()=>{ this.finish(false); };
+    $('btnStory').onclick=()=>{ Audio.sfx('click'); this.open(0); };
+  },
+  open(i){ this.i=i||0; this.show(); openModal('storyModal'); },
+  finish(play){
+    store.set('storySeen', true);
+    closeModal('storyModal');
+    Audio.sfx(play?'go':'click');
+    if(play && G.state!=='menu') return;
+  },
+  show(){
+    const sl=STORY[this.i];
+    $('storyNum').textContent='ESCENA '+(this.i+1)+' / '+STORY.length;
+    $('storyText').innerHTML=sl.t;
+    $('storyNext').textContent = this.i===STORY.length-1? '¡A JUGAR! ▶' : 'SIGUIENTE ▶';
+    $('storyPrev').style.visibility = this.i===0? 'hidden':'visible';
+    [...$('storyDots').children].forEach((d,k)=>d.classList.toggle('on', k===this.i));
+    this.draw(sl.art);
+  },
+  draw(kind){
+    const c=$('storyArt'), g=c.getContext('2d'), W=160, H=90;
+    const R=(x,y,w,h,col)=>{ g.fillStyle=col; g.fillRect(x,y,w,h); };
+    // sky
+    const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#3f8be6'); sky.addColorStop(1,'#ffd0a0');
+    g.fillStyle=sky; g.fillRect(0,0,W,H);
+    R(0,64,W,26,'#6aa83a');
+    const plank=(x,y,w,h,col,face)=>{ R(x,y,w,h,col||'#c8904a'); R(x,y,1,h,'#e0aa60'); R(x+w-1,y,1,h,'#8a5a28');
+      if(face!==false){ R(x+w*0.25,y+h*0.22,2,2,'#1a0c04'); R(x+w*0.62,y+h*0.22,2,2,'#1a0c04'); R(x+w*0.32,y+h*0.42,w*0.36,1,'#1a0c04'); } };
+    const tux=(x,y,w,h)=>{ R(x,y+h*0.52,w,h*0.48,'#17171c'); R(x+w*0.38,y+h*0.52,w*0.24,h*0.3,'#f6f4ee'); R(x+w*0.36,y+h*0.55,w*0.28,2,'#050507'); };
+    if(kind==='ruinas'){
+      R(10,30,14,34,'#6d7fb0'); R(30,20,10,44,'#5f70a0'); R(46,38,18,26,'#7a8cc0'); R(120,26,12,38,'#6d7fb0'); R(136,40,16,24,'#5f70a0');
+      R(31,16,8,4,'#5f70a0'); R(12,26,4,4,'#6d7fb0');
+      plank(76,40,12,24); 
+    } else if(kind==='imagenes'){
+      R(18,14,44,40,'#e8d8b0'); R(20,16,40,36,'#f4ead0'); plank(32,22,14,24,'#9a6a34');
+      R(96,18,46,34,'#e8d8b0'); R(98,20,42,30,'#f4ead0'); R(110,26,16,16,'#d8a020'); R(104,44,30,2,'#3a2a14');
+    } else if(kind==='dioses'){
+      R(50,8,60,44,'#d8c49a'); R(72,16,16,28,'#3a2a14'); R(64,24,8,2,'#3a2a14'); R(88,24,8,2,'#3a2a14'); R(76,40,2,8,'#3a2a14'); R(82,40,2,8,'#3a2a14');
+      R(70,10,20,5,'#d8a020');
+      plank(30,56,10,22); plank(120,56,10,22);
+    } else if(kind==='templos'){
+      R(20,34,50,30,'#b8a888'); R(16,28,58,6,'#8a7a60'); R(26,40,5,24,'#d8ccb0'); R(40,40,5,24,'#d8ccb0'); R(56,40,5,24,'#d8ccb0');
+      R(14,24,62,5,'#9a8a70');
+      R(100,40,40,24,'#5a2a8a'); R(118,30,4,12,'#5a3618');
+      plank(80,48,10,20,'#c8904a'); plank(90,52,9,18,'#a0a0a0');
+      R(128,52,14,12,'#ff8a30'); R(131,46,8,8,'#ffd040');
+    } else if(kind==='leo'){
+      plank(70,26,20,40,'#c8904a'); tux(70,26,20,40);
+      R(30,14,40,18,'#f4ead0'); R(44,32,4,4,'#f4ead0');
+      R(36,20,28,2,'#5a3a18'); R(36,25,20,2,'#5a3a18');
+    } else if(kind==='voz'){
+      plank(72,46,16,30,'#c8904a');
+      g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=2;
+      for(let r=6;r<=18;r+=6){ g.beginPath(); g.arc(80,16,r,0.15*Math.PI,0.85*Math.PI); g.stroke(); }
+      R(76,10,8,8,'#fff6c0');
+    } else if(kind==='materiales'){
+      const cols=['#c8904a','#8a8a86','#9aa2aa','#d0803c','#f0c840','#9fe2ff'];
+      cols.forEach((col,k)=>plank(14+k*24,34,16,34,col));
+    } else if(kind==='caos'){
+      R(62,54,36,10,'#5a5a5a'); R(70,40,20,16,'#ff9a20'); R(75,34,10,12,'#ffe060');
+      plank(20,40,12,26,'#c8904a'); R(10,46,10,3,'#8a5a28');
+      R(118,52,26,10,'#b8302a'); R(120,62,6,6,'#1a1a1a'); R(136,62,6,6,'#1a1a1a'); plank(124,38,10,16,'#c8904a');
+    } else if(kind==='espacio'){
+      R(0,0,W,H,'#07061a');
+      for(let k=0;k<40;k++){ R((k*37)%W,(k*53)%H,1,1,'#ffffff'); }
+      g.fillStyle='#c8b8e0'; g.beginPath(); g.arc(130,24,12,0,Math.PI*2); g.fill();
+      g.fillStyle='#9a8ab8'; g.beginPath(); g.arc(126,20,3,0,Math.PI*2); g.fill();
+      R(20,50,120,6,'#3a3a5a');
+      plank(70,22,18,36,'#c8904a'); tux(70,22,18,36);
+      R(66,18,26,6,'#bfe8ff');
+    } else if(kind==='juegos'){
+      R(62,54,36,10,'#5a5a5a'); R(70,40,20,16,'#ff9a20'); R(75,34,10,12,'#ffe060');
+      plank(40,36,14,30,'#c8904a'); tux(40,36,14,30);
+      plank(104,38,14,28,'#f0c840');
+      R(14,70,132,4,'#8a5a28');
+    }
+  }
+};
+Story.init();
 $('btnOpts').onclick=()=>{ refreshOpts(); openModal('optsModal'); Audio.sfx('click'); };
 function refreshOpts(){
   $('optSound').textContent=Audio.enabled?'ACTIVADO':'SILENCIO';
@@ -386,7 +636,7 @@ function applyStats(p){
 }
 
 function spawnPlayerPalo(club){
-  const p = PW.createPalo({mat:profile.mat, face:profile.face, customImg:profile.customImg, club:club, clubMat:profile.mat, outfit:profile.outfit});
+  const p = PW.createPalo({mat:profile.mat, face:profile.face, customImg:faceImg(), club:club, clubMat:profile.mat, outfit:profile.outfit, robe:profile.robe});
   applyStats(p);
   return p;
 }
@@ -681,7 +931,7 @@ function makeKartRacer(isPlayer, idx){
   if(isPlayer) palo=spawnPlayerPalo(false);
   else {
     const mats=PT.MAT_ORDER.filter(m=>true); const mat=mats[(idx*2+1)%mats.length];
-    palo=PW.createPalo({mat, face:RIVAL_FACES[idx%RIVAL_FACES.length], seed:idx*7+2, outfit: idx===0? profile.outfit : 'clasico'});
+    palo=PW.createPalo({mat, face:RIVAL_FACES[idx%RIVAL_FACES.length], seed:idx*7+2, outfit: idx===0? profile.outfit : 'clasico', robe: idx===0? profile.robe : 'azul'});
   }
   const k=PW.createKart(palo, isPlayer? 0xb8302a : [0x2a6ad8,0x3a9a3a,0xd8a020][(idx-1)%3]);
   k.isPlayer=isPlayer; k.idx=idx;
@@ -907,7 +1157,7 @@ function goMenu(){
   G.state='menu'; Audio.setMode('menu');
   env.track.visible=false; env.fortress.visible=true;
   preview.root.visible=true; pedestal.visible=true; previewGlow.visible=true;
-  PW.setPaloLook(preview, profile.mat, profile.face, profile.customImg, profile.outfit);
+  PW.setPaloLook(preview, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe);
   $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
   joyReset();
 }
@@ -944,11 +1194,11 @@ function closeCreator(){
   if(G.state==='menu'){ G.paused=false; return; }
   // apply new look to player
   if(G.state==='arena' && arena.player){
-    PW.setPaloLook(arena.player, profile.mat, profile.face, profile.customImg, profile.outfit);
+    PW.setPaloLook(arena.player, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe);
     applyStats(arena.player);
     const M=PT.MATERIALS[profile.mat]; const ratio=arena.hp/arena.maxhp; arena.maxhp=Math.round(100*M.vida); arena.hp=Math.max(1,Math.round(arena.maxhp*ratio));
   }
-  if(G.state==='kart' && kart.list[0]){ PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, profile.customImg, profile.outfit); }
+  if(G.state==='kart' && kart.list[0]){ PW.setPaloLook(kart.list[0].palo, profile.mat, profile.face, faceImg(), profile.outfit, profile.robe); }
   preview.root.visible=false;
   G.paused=false;
 }
@@ -1015,7 +1265,13 @@ function loop(now){
   renderer.render(scene, camera);
   frames++; fpsT+=dt; if(fpsT>1){ fps=frames/fpsT; frames=0; fpsT=0; }
 }
-loadCustomFromStore(()=>{ if(store.get('face',null)) profile.face=store.get('face','clasico'); if(profile.face==='custom' && !profile.customImg) profile.face='sonrisa'; refreshLook(); goMenu(); $('loading').classList.add('hidden'); });
+loadCustomFromStore(()=>{ loadDrawFromStore(()=>{
+  if(store.get('face',null)) profile.face=store.get('face','clasico');
+  if(profile.face==='custom' && !profile.customImg) profile.face='sonrisa';
+  if(profile.face==='dibujo' && !profile.drawImg) profile.face='sonrisa';
+  refreshLook(); goMenu(); $('loading').classList.add('hidden');
+  if(!store.get('storySeen', false)) Story.open(0);
+}); });
 requestAnimationFrame(loop);
 
 // expose for testing

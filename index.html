@@ -156,6 +156,67 @@ body.touchdev #keyHint{display:none;}
   #outfitInfo{font-size:9px;}
   #menuBtns .btn{padding:8px 10px;}
 }
+/* ---------- v0.3 finger-draw face editor ---------- */
+.creatorActions{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;}
+.creatorActions .btn{white-space:nowrap;font-size:11px;padding:5px 7px;line-height:1.15;}
+#drawModal{z-index:40;background:rgba(5,3,2,.6);}
+#drawBox{width:min(96vw,640px);max-height:96dvh;overflow:auto;padding:10px 12px 12px;touch-action:none;}
+#drawTitle{font-size:24px;margin:0 0 2px;}
+.drawTag{font-size:12px;text-align:center;color:#ffe1a0;font-style:italic;margin-bottom:6px;}
+#drawMain{display:flex;gap:10px;align-items:flex-start;justify-content:center;}
+#padWrap{position:relative;flex:0 0 auto;width:min(46vw,200px,calc(52dvh / 2));aspect-ratio:1/2;border:3px solid #b8812e;border-radius:8px;overflow:hidden;background:#3a2010;box-shadow:0 0 0 2px #2a1708, inset 0 0 12px rgba(0,0,0,.4);touch-action:none;}
+#padWrap canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;}
+#pad{cursor:crosshair;}
+#drawTools{flex:1 1 auto;min-width:0;max-width:300px;display:flex;flex-direction:column;gap:4px;}
+.toolLabel{font-size:10px;font-weight:900;letter-spacing:1px;color:#e8c27a;}
+#colorRow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.swatch{aspect-ratio:1;min-height:32px;border-radius:8px;border:3px solid #3a2010;cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.35);}
+.swatch.sel{border-color:#ffd86b;box-shadow:0 0 8px rgba(255,210,80,.9),inset 0 2px 0 rgba(255,255,255,.35);}
+#brushRow{display:flex;gap:5px;}
+#actionRow{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px;}
+.tbtn2{font-family:inherit;font-weight:900;font-size:12px;color:#ffe9b0;background:linear-gradient(180deg,#7a4a22,#4a2a10);border:2px solid #b8812e;border-radius:8px;padding:7px 4px;cursor:pointer;min-height:34px;touch-action:manipulation;}
+#brushRow .tbtn2{flex:1;}
+.tbtn2.sel{color:#2a1708;background:linear-gradient(180deg,#ffd86b,#e9a62c);border-color:#6b3f10;}
+.drawHint{font-size:10px;text-align:center;color:#d8b77a;margin-top:6px;}
+.drawBtns{display:flex;gap:8px;justify-content:center;margin-top:8px;}
+.drawBtns .btn{flex:1 1 0;max-width:240px;font-size:14px;padding:9px 8px;}
+@media (min-width:900px) and (min-height:560px){ #padWrap{width:240px;} }
+/* ---------- v0.3 faces + outfits compact layout ---------- */
+#faceChips .chip span, #outfitChips .chip span{font-size:9px;line-height:1.05;}
+#outfitChips{flex-wrap:nowrap;gap:4px;}
+.outfitChip{flex:1 1 0!important;min-width:0!important;flex-direction:column!important;gap:1px!important;padding:2px 1px!important;}
+#outfitInfo{display:none;}
+#robeDots{display:flex;gap:8px;align-items:center;flex:1;}
+.robeDot{width:26px;height:26px;border-radius:50%;border:3px solid #3a2010;cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.35);padding:0;}
+.robeDot.sel{border-color:#ffd86b;box-shadow:0 0 8px rgba(255,210,80,.9),inset 0 2px 0 rgba(255,255,255,.35);}
+.creatorActions{flex-direction:row;gap:4px;}
+.creatorActions .btn{font-size:10px;padding:6px 5px;}
+.faceCol{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+#faceChips{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;overflow:visible;}
+#faceChips .chip{min-width:0;flex-direction:row;gap:4px;padding:3px 3px;justify-content:center;}
+#faceChips .chip img{width:22px!important;height:32px!important;}
+#faceChips .chip span{font-size:10px;}
+.creatorActions .btn{flex:1 1 0;font-size:12px;padding:6px 6px;}
+#matChips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;overflow:visible;}
+#matChips .chip{min-width:0;}
+#uploadMsg{min-height:0;}
+#uploadMsg:empty{display:none;}
+@media (max-width:899px), (max-height:559px){ #menuFoot{display:none;} }
+/* ---------- v0.3 story storyboard ---------- */
+#storyBox{width:min(94vw,560px);max-height:94dvh;overflow:auto;padding:12px 14px 14px;}
+#storyTitle{font-size:26px;margin:0 0 8px;}
+#storySlide{background:rgba(0,0,0,.25);border:2px solid #7a5224;border-radius:12px;padding:8px;text-align:center;}
+#storyArt{width:100%;max-width:420px;aspect-ratio:16/9;image-rendering:pixelated;border:3px solid #3a2010;border-radius:8px;background:#1a0f06;display:block;margin:0 auto 6px;}
+#storyNum{font-size:11px;font-weight:900;letter-spacing:2px;color:#e8c27a;}
+#storyText{font-size:14px;line-height:1.4;margin-top:4px;min-height:78px;text-align:left;}
+#storyText b{color:#ffd86b;}
+#storyNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
+#storyDots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;}
+.sdot{width:10px;height:10px;border-radius:50%;background:#5a3a18;border:1px solid #b8812e;}
+.sdot.on{background:#ffd86b;box-shadow:0 0 6px rgba(255,210,80,.8);}
+.storyBtns{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin-top:10px;}
+#storySkipBtn{font-size:17px;padding:12px 10px;}
+#storyCredit{margin-top:8px;}
 </style>
 </head>
 <body>
@@ -175,8 +236,13 @@ body.touchdev #keyHint{display:none;}
       <div class="creatorQuip">Ponle tu cara. Total, todos terminamos siendo leña.</div>
       <div class="crow">
         <div class="clabel">CARA</div>
+        <div class="faceCol">
         <div class="chips" id="faceChips"></div>
-        <button class="btn small" id="uploadBtn">📷 SUBIR<br>IMAGEN</button>
+        <div class="creatorActions">
+          <button class="btn small" id="uploadBtn">📷 SUBIR</button>
+          <button class="btn small" id="drawBtn">✏️ DIBUJAR</button>
+        </div>
+        </div>
         <input type="file" id="fileInput" accept="image/*" class="hidden">
       </div>
       <div id="uploadMsg"></div>
@@ -190,6 +256,10 @@ body.touchdev #keyHint{display:none;}
         <div class="chips" id="outfitChips"></div>
         <div id="outfitInfo"></div>
       </div>
+      <div class="crow hidden" id="robeRow">
+        <div class="clabel">COLOR</div>
+        <div id="robeDots"></div>
+      </div>
     </div>
     <div id="menuBtns">
       <button class="btn" id="btnFight">🔥 PELEA DE LA FOGATA</button>
@@ -197,7 +267,7 @@ body.touchdev #keyHint{display:none;}
       <button class="btn alt" id="btnStory">📜 HISTORIA</button>
       <button class="btn alt" id="btnOpts">⚙️ OPCIONES</button>
     </div>
-    <div id="menuFoot">Prototipo v0.2 · Estilo N64 con píxeles · Toca la pantalla para activar el sonido</div>
+    <div id="menuFoot">Prototipo v0.3 · Estilo N64 con píxeles · Dibuja tu cara · Toca la pantalla para activar el sonido</div>
   </div>
 
   <!-- HUD -->
@@ -221,22 +291,25 @@ body.touchdev #keyHint{display:none;}
     </div>
   </div>
 
-  <!-- STORY MODAL -->
+  <!-- STORY MODAL (10 storyboard slides) -->
   <div id="storyModal" class="modal hidden">
-    <div class="box panel">
-      <h2 class="title" style="font-size:28px">LA HISTORIA DE PALU</h2>
-      <ol class="story">
-        <li><span class="n">1</span><span><b>Los humanos desaparecieron.</b> Nadie sabe por qué. Dejaron ruinas, ciudades vacías y muchísimas deudas sin pagar.</span></li>
-        <li><span class="n">2</span><span><b>Solo quedaron imágenes.</b> Dibujos, símbolos, fotos y pinturas en las paredes. Los humanos se fueron, pero su ego se quedó enmarcado.</span></li>
-        <li><span class="n">3</span><span><b>Nacieron creencias.</b> Los palos encontraron los dibujos de los humanos y los convirtieron en dioses. Cualquiera con crayones y tiempo libre habría hecho lo mismo.</span></li>
-        <li><span class="n">4</span><span><b>Construyeron civilizaciones.</b> Cada imagen se volvió un dios, con sus ciudades, templos, armas, reglas y leyes. Y, por supuesto, sus impuestos.</span></li>
-        <li><span class="n">5</span><span><b>Las diferencias crearon guerras.</b> Pelearon por cuál dibujo era el verdadero… mientras la fogata, muy contenta, esperaba su leña.</span></li>
-        <li><span class="n">6</span><span><b>Leo, un palo, empezó a contar su historia.</b> La verdadera historia: habló de los dioses, de los humanos, de las imágenes y del misterio. Le aplaudieron poquito. La verdad casi nunca es popular.</span></li>
-        <li><span class="n">7</span><span><b>Entonces, una voz habló.</b> Una voz de fuera… no venía de ningún país, venía de afuera. ¿De dónde? Nadie sabe. Qué considerado de su parte no dejar número de contacto.</span></li>
-        <li><span class="n">8</span><span><b>Y así, juntos, comenzaron los juegos.</b> Competir, explorar, crear, sobrevivir… y, de vez en cuando, terminar de leña en la fogata con una sonrisa. El misterio continúa.</span></li>
-      </ol>
-      <div class="credit">Una historia del universo Twisted Rabbit Stories — basado en la historia de Leo.<br>Por fuera, un cuento para niños. Por dentro, pura astilla. 🐰🪵</div>
-      <div class="closeRow"><button class="btn" data-close="storyModal">VOLVER</button></div>
+    <div class="box panel" id="storyBox">
+      <h2 class="title" id="storyTitle">LA HISTORIA DE PALU</h2>
+      <div id="storySlide">
+        <canvas id="storyArt" width="160" height="90"></canvas>
+        <div id="storyNum"></div>
+        <div id="storyText"></div>
+      </div>
+      <div id="storyNav">
+        <button class="btn small alt" id="storyPrev">◀</button>
+        <div id="storyDots"></div>
+        <button class="btn small alt" id="storyNext">SIGUIENTE ▶</button>
+      </div>
+      <div class="credit" id="storyCredit">Una historia del universo Twisted Rabbit Stories — conectada con la historia de Leo.<br>Por fuera, un cuento para niños. Por dentro, pura astilla. 🐰🪵</div>
+      <div class="storyBtns">
+        <button class="btn" id="storySkipBtn">🎮 SALTAR HISTORIA Y JUGAR</button>
+        <button class="btn small alt" id="storyCloseBtn">VOLVER AL MENÚ</button>
+      </div>
     </div>
   </div>
 
@@ -276,6 +349,41 @@ body.touchdev #keyHint{display:none;}
         <button class="btn" id="retryBtn">JUGAR OTRA VEZ</button>
         <button class="btn alt" id="resultCreatorBtn">CAMBIAR MI PALO</button>
         <button class="btn alt" id="resultMenuBtn">MENÚ PRINCIPAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAW FACE -->
+  <div id="drawModal" class="modal hidden">
+    <div class="box panel" id="drawBox">
+      <h2 class="title" id="drawTitle">✏️ DIBUJAR CARA</h2>
+      <div class="drawTag">Dibuja tu cara con el dedo. Si sale fea, mejor.</div>
+      <div id="drawMain">
+        <div id="padWrap">
+          <canvas id="padGuide" width="64" height="128"></canvas>
+          <canvas id="pad" width="64" height="128"></canvas>
+        </div>
+        <div id="drawTools">
+          <div class="toolLabel">COLOR</div>
+          <div id="colorRow"></div>
+          <div class="toolLabel">PINCEL</div>
+          <div id="brushRow">
+            <button class="tbtn2 sel" data-brush="1">S</button>
+            <button class="tbtn2" data-brush="2">M</button>
+            <button class="tbtn2" data-brush="4">L</button>
+          </div>
+          <div id="actionRow">
+            <button class="tbtn2" id="eraserBtn">🧽 BORRAR</button>
+            <button class="tbtn2" id="undoBtn">↩️ DESHACER</button>
+            <button class="tbtn2" id="clearDrawBtn">🗑️ LIMPIAR</button>
+            <button class="tbtn2" id="guideBtn">🪵 GUÍA: SÍ</button>
+          </div>
+        </div>
+      </div>
+      <div class="drawHint">Fondo: tu material actual. Lo que dibujes se pega encima, pixel por pixel.</div>
+      <div class="drawBtns">
+        <button class="btn" id="applyDrawBtn">✅ APLICAR AL PALO</button>
+        <button class="btn alt" id="cancelDrawBtn">CANCELAR</button>
       </div>
     </div>
   </div>

@@ -6,11 +6,16 @@ const texCache = {};
 /* Palo side textures: 32x64 texels -> crisp N64 pixel blocks */
 function matTex(mat){ if(!texCache[mat]) texCache[mat]=PT.tex(PT.pixelize(PT.materialCanvas(mat,128,256, mat.length*13+3), 32, 64, 32, true)); return texCache[mat]; }
 /* front (material + face / user image): 64x128 texels */
-function frontTexFor(mat, face, img, seed, outfit){ return PT.tex(PT.pixelize(PT.frontCanvas(mat, face, img, seed, outfit), 64, 128, 32, true)); }
+function frontTexFor(mat, face, img, seed, outfit, color){
+  const px=PT.pixelize(PT.frontCanvas(mat, face, img, seed, outfit, color), 64, 128, 32, true);
+  // finger drawing: composite 1:1 onto the 64x128 texel grid AFTER pixelizing, so strokes stay crisp on any material
+  if(face==='dibujo' && img){ const g=px.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(img, 0, 0, 64, 128); }
+  return PT.tex(px);
+}
 const bodyTexCache={};
-function bodyTexFor(mat, outfit, view){
-  if(outfit!=='esmoquin') return matTex(mat);
-  const k=mat+'|'+view; if(!bodyTexCache[k]) bodyTexCache[k]=PT.tex(PT.pixelize(PT.bodyCanvas(mat, outfit, view, mat.length*13+3), 32, 64, 32, true));
+function bodyTexFor(mat, outfit, view, color){
+  if(!outfit || outfit==='clasico') return matTex(mat);
+  const k=mat+'|'+outfit+'|'+(outfit==='bata'?color:'')+'|'+view; if(!bodyTexCache[k]) bodyTexCache[k]=PT.tex(PT.pixelize(PT.bodyCanvas(mat, outfit, view, mat.length*13+3, color), 32, 64, 32, true));
   return bodyTexCache[k];
 }
 W.matTex = matTex;
@@ -22,17 +27,17 @@ W.shadowTex = shadowTex;
    opts: {mat, face, customImg, scale, seed, outfit} */
 W.createPalo = function(opts){
   opts = opts||{};
-  const mat = opts.mat||'madera', face = opts.face||'clasico', outfit = opts.outfit||'clasico';
+  const mat = opts.mat||'madera', face = opts.face||'clasico', outfit = opts.outfit||'clasico', robe = opts.robe||'azul';
   const M = PT.MATERIALS[mat]||PT.MATERIALS.madera;
   const root = new THREE.Group();
   const body = new THREE.Group(); // bobbing group
   root.add(body);
 
   const side = new THREE.MeshLambertMaterial({map: matTex(mat)});
-  const frontTex = frontTexFor(mat, face, opts.customImg, (opts.seed||5), outfit);
+  const frontTex = frontTexFor(mat, face, opts.customImg, (opts.seed||5), outfit, robe);
   const front = new THREE.MeshLambertMaterial({map: frontTex});
   // torso has its own side/back materials so the tuxedo doesn't spill onto the twig limbs
-  const tSide = new THREE.MeshLambertMaterial({map: bodyTexFor(mat, outfit, 'side')});
+  const tSide = new THREE.MeshLambertMaterial({map: bodyTexFor(mat, outfit, 'side', robe)});
   const back = new THREE.MeshLambertMaterial({map: frontTex});
   const mats = [tSide, tSide, tSide, tSide, front, back];
 
@@ -77,6 +82,23 @@ W.createPalo = function(opts){
   const shL = new THREE.Mesh(shoeGeo, shoeMat); shL.position.set(0,-0.585,0.08); legL.add(shL);
   const shR = new THREE.Mesh(shoeGeo, shoeMat); shR.position.set(0,-0.585,0.08); legR.add(shR);
   shL.visible = shR.visible = outfit==='esmoquin';
+  // outfit extras: chicken feet + comb, baby bonnet
+  const chickFootMat = new THREE.MeshLambertMaterial({color:0xf08a1e});
+  const cfL = new THREE.Mesh(new THREE.BoxGeometry(0.26,0.07,0.42), chickFootMat); cfL.position.set(0,-0.60,0.1); legL.add(cfL);
+  const cfR = new THREE.Mesh(new THREE.BoxGeometry(0.26,0.07,0.42), chickFootMat); cfR.position.set(0,-0.60,0.1); legR.add(cfR);
+  cfL.visible = cfR.visible = outfit==='pollo';
+  const extras = new THREE.Group(); body.add(extras);
+  const combMat = new THREE.MeshLambertMaterial({color:0xd8201a});
+  const comb = new THREE.Group();
+  [[-0.2,0.12],[0,0.18],[0.2,0.12]].forEach(([x,hh])=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(0.16,hh,0.1), combMat); m.position.set(x,1.945+hh/2,0); comb.add(m); });
+  comb.visible = outfit==='pollo'; extras.add(comb);
+  const bonnetMat = new THREE.MeshLambertMaterial({color:0xf7c6dc});
+  const bonnet = new THREE.Group();
+  const bTop = new THREE.Mesh(new THREE.BoxGeometry(0.86,0.12,0.38), bonnetMat); bTop.position.set(0,1.99,0); bonnet.add(bTop);
+  const bL = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.5,0.38), bonnetMat); bL.position.set(-0.42,1.72,0); bonnet.add(bL);
+  const bR = bL.clone(); bR.position.x=0.42; bonnet.add(bR);
+  const puff = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.12,0.14), new THREE.MeshLambertMaterial({color:0xffffff})); puff.position.set(0,2.1,0); bonnet.add(puff);
+  bonnet.visible = outfit==='bebe'; extras.add(bonnet);
 
   // weapon: a small club in right hand for fighters
   let club=null;
@@ -94,21 +116,26 @@ W.createPalo = function(opts){
   const sc = opts.scale||1;
   root.scale.setScalar(sc);
 
-  const palo = {root, body, torso, armL, armR, legL, legR, mats:[side,front,tSide,back], frontMat:front, sideMat:side, torsoSideMat:tSide, backMat:back, shoes:[shL,shR], shadow, club,
+  const palo = {root, body, torso, armL, armR, legL, legR, mats:[side,front,tSide,back], frontMat:front, sideMat:side, torsoSideMat:tSide, backMat:back, shoes:[shL,shR], chickFeet:[cfL,cfR], comb:comb, bonnet:bonnet, robe, shadow, club,
     anim:{t:Math.random()*10, walk:0, attack:0, hit:0, dead:0, jump:0}, mat, face, outfit, scale:sc};
   return palo;
 };
 
-W.setPaloLook = function(palo, mat, face, customImg, outfit){
+W.setPaloLook = function(palo, mat, face, customImg, outfit, robe){
+  robe = robe || palo.robe || 'azul';
   outfit = outfit || palo.outfit || 'clasico';
   const M = PT.MATERIALS[mat]||PT.MATERIALS.madera;
   palo.sideMat.map = matTex(mat); palo.sideMat.needsUpdate=true;
-  palo.torsoSideMat.map = bodyTexFor(mat, outfit, 'side'); palo.torsoSideMat.needsUpdate=true;
+  palo.torsoSideMat.map = bodyTexFor(mat, outfit, 'side', robe); palo.torsoSideMat.needsUpdate=true;
   if(palo.frontMat.map) palo.frontMat.map.dispose();
-  palo.frontMat.map = frontTexFor(mat, face, customImg, 5, outfit); palo.frontMat.needsUpdate=true;
+  palo.frontMat.map = frontTexFor(mat, face, customImg, 5, outfit, robe); palo.frontMat.needsUpdate=true;
   palo.backMat.map = palo.frontMat.map;
   palo.backMat.needsUpdate=true;
   palo.shoes.forEach(sh=>sh.visible = outfit==='esmoquin');
+  palo.chickFeet.forEach(f=>f.visible = outfit==='pollo');
+  palo.comb.visible = outfit==='pollo';
+  palo.bonnet.visible = outfit==='bebe';
+  palo.robe = robe;
   const crystal = mat==='cristal';
   palo.mats.forEach(m=>{m.transparent=crystal;m.opacity=crystal?0.86:1;m.needsUpdate=true;});
   const em = mat==='oro'?0x3a2800: mat==='cristal'?0x143a5a:0x000000;

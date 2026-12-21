@@ -100,8 +100,8 @@ T.materialCanvas = function(mat, w, h, seed){
 };
 
 /* ---------- faces (drawn on transparent canvas; caller draws background) ---------- */
-T.FACES = ['sonrisa','clasico','rey','calavera','rana'];
-T.FACE_NAMES = {sonrisa:'Sonrisita',clasico:'Palo Clásico',rey:'Rey Dibujo',calavera:'Calavera',rana:'Rana',custom:'Tu imagen'};
+T.FACES = ['sonrisa','clasico','rey','calavera','rana','lentes'];
+T.FACE_NAMES = {sonrisa:'Sonrisita',clasico:'Palo Clásico',rey:'Rey Dibujo',calavera:'Calavera',rana:'Rana',lentes:'Lentes',custom:'Tu imagen', dibujo:'Tu dibujo'};
 
 function ink(g,col){g.strokeStyle=col||'#1c1008';g.fillStyle=col||'#1c1008';g.lineCap='round';g.lineJoin='round';}
 
@@ -122,6 +122,18 @@ T.drawFace = function(g, kind, w, h){
     g.beginPath();g.arc(cx,h*0.29,w*0.2,0.15*Math.PI,0.85*Math.PI);g.stroke();
     // rosy cheeks
     g.fillStyle='rgba(235,90,70,.35)';g.beginPath();g.arc(w*0.2,h*0.31,w*0.06,0,Math.PI*2);g.fill();g.beginPath();g.arc(w*0.8,h*0.31,w*0.06,0,Math.PI*2);g.fill();
+  } else if(kind==='lentes'){
+    // retro pixel sunglasses + smug smirk
+    g.fillStyle='#0c0c10';
+    g.fillRect(w*0.14,h*0.19,w*0.3,h*0.075);
+    g.fillRect(w*0.56,h*0.19,w*0.3,h*0.075);
+    g.fillRect(w*0.44,h*0.205,w*0.12,h*0.02);
+    g.fillRect(w*0.06,h*0.195,w*0.08,h*0.018); g.fillRect(w*0.86,h*0.195,w*0.08,h*0.018);
+    g.fillStyle='#7fd0ff';
+    g.fillRect(w*0.18,h*0.20,w*0.07,h*0.022); g.fillRect(w*0.60,h*0.20,w*0.07,h*0.022);
+    ink(g);
+    g.lineWidth=w*0.045; g.lineCap='round';
+    g.beginPath();g.moveTo(w*0.32,h*0.37);g.quadraticCurveTo(w*0.5,h*0.43,w*0.7,h*0.33);g.stroke();
   } else if(kind==='clasico'){
     ink(g);
     // angry brows
@@ -185,9 +197,119 @@ T.drawFace = function(g, kind, w, h){
 };
 
 /* ---------- outfits ---------- */
-T.OUTFITS = ['esmoquin','clasico'];
-T.OUTFIT_NAMES = {esmoquin:'Esmoquin', clasico:'Sin traje'};
-T.OUTFIT_DESC = {esmoquin:'Esmoquin · Vestido para su propio funeral (con estilo)', clasico:'Sin traje · Como vino al mundo: desnudo y astillado'};
+T.OUTFITS = ['esmoquin','bata','bebe','pollo','chocolate','clasico'];
+T.OUTFIT_NAMES = {esmoquin:'Esmoquin', bata:'Bata', bebe:'Bebé', pollo:'Pollo', chocolate:'Chocolate', clasico:'Sin traje'};
+T.OUTFIT_DESC = {esmoquin:'Esmoquin · Vestido para su propio funeral (con estilo)',
+  bata:'Bata · Para llorar cómodo viendo el amanecer',
+  bebe:'Bebé · Pañal incluido: lo vas a necesitar',
+  pollo:'Pollo · El destino final de todo pollo es el horno',
+  chocolate:'Chocolate · Medio envuelto, medio derretido por dentro',
+  clasico:'Sin traje · Como vino al mundo: desnudo y astillado'};
+T.ROBE_COLORS = [['rojo','#d8302a'],['naranja','#f08a1e'],['amarillo','#f2cf2a'],['verde','#3fae45'],['azul','#2f6fe0'],['morado','#8a3fd0']];
+T.robeHex = function(id){ const f=T.ROBE_COLORS.find(c=>c[0]===id); return f?f[1]:'#2f6fe0'; };
+function shade(hex, k){ const n=parseInt(hex.slice(1),16); let r=(n>>16)&255, g=(n>>8)&255, b=n&255; r=Math.max(0,Math.min(255,Math.round(r*k))); g=Math.max(0,Math.min(255,Math.round(g*k))); b=Math.max(0,Math.min(255,Math.round(b*k))); return 'rgb('+r+','+g+','+b+')'; }
+
+/* draw any outfit on the plank. view: 'front' | 'side' | 'back'. color: robe color id */
+T.drawOutfit = function(g, w, h, outfit, view, color){
+  if(!outfit || outfit==='clasico') return;
+  if(outfit==='esmoquin'){ T.drawTux(g, w, h, view); return; }
+  const front = view==='front';
+  g.save();
+  if(outfit==='bata'){
+    const col=T.robeHex(color), top=h*0.50;
+    g.fillStyle=col; g.fillRect(0,top,w,h-top);
+    g.fillStyle=shade(col,0.75); g.fillRect(w*0.88,top,w*0.12,h-top);
+    g.fillStyle=shade(col,1.2); g.fillRect(0,top,w*0.1,h-top);
+    // fluffy collar
+    g.fillStyle='#f4efe4'; g.fillRect(0,top,w,h*0.035);
+    if(front){
+      // lapel opening V
+      g.fillStyle=shade(col,0.7);
+      g.beginPath(); g.moveTo(w*0.3,top); g.lineTo(w*0.7,top); g.lineTo(w*0.5,h*0.7); g.closePath(); g.fill();
+      g.fillStyle='#f4efe4';
+      g.beginPath(); g.moveTo(w*0.32,top); g.lineTo(w*0.46,top); g.lineTo(w*0.5,h*0.66); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(w*0.68,top); g.lineTo(w*0.54,top); g.lineTo(w*0.5,h*0.66); g.closePath(); g.fill();
+      // belt
+      g.fillStyle=shade(col,0.6); g.fillRect(0,h*0.72,w,h*0.05);
+      g.fillStyle=shade(col,1.3); g.fillRect(w*0.44,h*0.715,w*0.12,h*0.06);
+      // pocket
+      g.fillStyle=shade(col,0.85); g.fillRect(w*0.62,h*0.81,w*0.22,h*0.09);
+    } else if(view==='back'){
+      g.fillStyle=shade(col,0.6); g.fillRect(0,h*0.72,w,h*0.05);
+    }
+    g.fillStyle=shade(col,0.55); g.fillRect(0,h*0.975,w,h*0.025);
+  } else if(outfit==='bebe'){
+    // diaper
+    const top=h*0.70;
+    g.fillStyle='#fbfaf4'; g.fillRect(0,top,w,h-top);
+    g.fillStyle='#e2e6ee'; g.fillRect(w*0.86,top,w*0.14,h-top);
+    g.fillStyle='#c9d6ee'; g.fillRect(0,top,w,h*0.03); // waistband
+    g.fillStyle='#fbfaf4';
+    g.beginPath(); g.moveTo(0,h); g.lineTo(0,h*0.86); g.lineTo(w*0.3,h); g.closePath(); g.fill();
+    if(front){
+      // pastel bib just under the face
+      g.fillStyle='#a8e0f0';
+      g.beginPath(); g.moveTo(w*0.28,h*0.47); g.lineTo(w*0.72,h*0.47); g.lineTo(w*0.66,h*0.64); g.lineTo(w*0.34,h*0.64); g.closePath(); g.fill();
+      g.fillStyle='#f7b8d0'; g.fillRect(w*0.28,h*0.47,w*0.44,h*0.025);
+      g.fillStyle='#ffffff'; g.fillRect(w*0.46,h*0.53,w*0.08,h*0.05); // little heart-ish dot
+      // safety pins on diaper
+      g.fillStyle='#f2cf2a'; g.fillRect(w*0.1,h*0.735,w*0.06,h*0.025); g.fillRect(w*0.84,h*0.735,w*0.06,h*0.025);
+      // diaper print
+      g.fillStyle='#f7b8d0'; g.fillRect(w*0.46,h*0.84,w*0.08,h*0.04);
+    }
+  } else if(outfit==='pollo'){
+    // feather body
+    const top=h*0.50;
+    g.fillStyle='#f6c531'; g.fillRect(0,top,w,h-top);
+    g.fillStyle='#ffe27a'; g.fillRect(0,top,w*0.14,h-top);
+    g.fillStyle='#d9a21c'; g.fillRect(w*0.86,top,w*0.12,h-top);
+    // feather scallops
+    g.fillStyle='#e8b322';
+    for(let r=0;r<5;r++){ const y=top+h*0.07+r*h*0.085; for(let cix=0;cix<4;cix++){ const x=w*(0.08+cix*0.24)+(r%2)*w*0.1; if(x<w*0.95) g.fillRect(x,y,w*0.1,h*0.018); } }
+    // feather collar
+    g.fillStyle='#fff4c8';
+    for(let i=0;i<6;i++){ g.fillRect(w*(i/6), top-h*0.015, w*0.1, h*0.04); }
+    if(front){
+      // wings on the sides
+      g.fillStyle='#e0a81a'; g.fillRect(0,h*0.58,w*0.16,h*0.24); g.fillRect(w*0.84,h*0.58,w*0.16,h*0.24);
+      g.fillStyle='#f6c531'; g.fillRect(w*0.02,h*0.6,w*0.1,h*0.18); g.fillRect(w*0.88,h*0.6,w*0.1,h*0.18);
+      // belly patch
+      g.fillStyle='#fff1b8'; g.beginPath(); g.ellipse(w*0.5,h*0.76,w*0.2,h*0.13,0,0,Math.PI*2); g.fill();
+    }
+    // red comb on top of the head
+    g.fillStyle='#d8201a';
+    g.fillRect(w*0.30,0,w*0.12,h*0.05); g.fillRect(w*0.44,0,w*0.12,h*0.035); g.fillRect(w*0.58,0,w*0.12,h*0.05);
+    g.fillRect(w*0.36,h*0.03,w*0.28,h*0.025);
+    if(front){
+      // little beak under the face
+      g.fillStyle='#f08a1e';
+      g.beginPath(); g.moveTo(w*0.42,h*0.44); g.lineTo(w*0.58,h*0.44); g.lineTo(w*0.5,h*0.49); g.closePath(); g.fill();
+      g.fillStyle='#c9650c'; g.fillRect(w*0.42,h*0.462,w*0.16,h*0.008);
+    }
+  } else if(outfit==='chocolate'){
+    // chocolate bar peeking: brown chocolate body from ~45% down
+    const ct=h*0.46;
+    g.fillStyle='#5a3218'; g.fillRect(0,ct,w,h-ct);
+    g.fillStyle='#74431f'; g.fillRect(0,ct,w*0.12,h-ct);
+    // chocolate segments grid
+    g.strokeStyle='#3a1e0c'; g.lineWidth=Math.max(1,w*0.025);
+    for(let r=0;r<3;r++) for(let cix=0;cix<2;cix++){ g.strokeRect(w*(0.08+cix*0.44), ct+h*0.03+r*h*0.17, w*0.38, h*0.14); }
+    g.fillStyle='#8a5428';
+    for(let r=0;r<3;r++) for(let cix=0;cix<2;cix++){ g.fillRect(w*(0.1+cix*0.44), ct+h*0.04+r*h*0.17, w*0.14, h*0.025); }
+    // foil wrapper peeled halfway down (starts ~72%)
+    const wt=h*0.72;
+    g.fillStyle='#f0c43a'; g.fillRect(0,wt,w,h-wt);            // gold foil
+    g.fillStyle='#c8901c'; g.fillRect(w*0.86,wt,w*0.14,h-wt);
+    g.fillStyle='#2a4fb8'; g.fillRect(0,h*0.86,w,h*0.14);      // blue band
+    g.fillStyle='#f4f6ff'; g.fillRect(0,h*0.9,w,h*0.025);      // white stripe
+    g.fillStyle='#d8201a'; g.fillRect(w*0.3,h*0.925,w*0.4,h*0.035); // red logo bar
+    // jagged peeled foil edge
+    g.fillStyle='#f0c43a';
+    for(let i=0;i<8;i++){ const x=w*i/8; g.beginPath(); g.moveTo(x,wt); g.lineTo(x+w/16, wt-h*0.035-(i%2)*h*0.015); g.lineTo(x+w/8, wt); g.closePath(); g.fill(); }
+    g.fillStyle='#fff2a8'; g.fillRect(w*0.06,wt+h*0.02,w*0.08,h*0.1); // foil shine
+  }
+  g.restore();
+};
 
 /* pixelated black tuxedo: drawn on lower ~half of the plank. view: 'front' | 'back' | 'side' */
 T.drawTux = function(g, w, h, view){
@@ -237,7 +359,7 @@ T.drawTux = function(g, w, h, view){
 };
 
 /* front face texture = material + face (preset or custom image) */
-T.frontCanvas = function(mat, face, customImg, seed, outfit){
+T.frontCanvas = function(mat, face, customImg, seed, outfit, color){
   const w=128,h=256;
   const c=T.materialCanvas(mat,w,h,seed);
   const g=c.getContext('2d');
@@ -257,14 +379,14 @@ T.frontCanvas = function(mat, face, customImg, seed, outfit){
 } else {
     T.drawFace(g, face||'clasico', w, h);
   }
-  if(outfit==='esmoquin') T.drawTux(g, w, h, 'front');
+  T.drawOutfit(g, w, h, outfit, 'front', arguments[5]);
   return c;
 };
 
 /* side/back of the torso (material + optional tuxedo). view: 'side' | 'back' */
-T.bodyCanvas = function(mat, outfit, view, seed){
+T.bodyCanvas = function(mat, outfit, view, seed, color){
   const c=T.materialCanvas(mat,128,256,seed);
-  if(outfit==='esmoquin') T.drawTux(c.getContext('2d'), 128, 256, view||'side');
+  T.drawOutfit(c.getContext('2d'), 128, 256, outfit, view||'side', color);
   return c;
 };
 
