@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120b06">
+<title>PALU — EL MUNDO ES NUESTRO</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='20' y='4' width='24' height='56' rx='4' fill='%23c8904a'/><circle cx='27' cy='22' r='3' fill='%23201008'/><circle cx='37' cy='22' r='3' fill='%23201008'/><path d='M25 34 L39 34' stroke='%23201008' stroke-width='3'/></svg>">
+<style>
+:root{--gold:#f2b93b;--gold2:#ffd86b;--wood:#5a3418;--wood2:#3a2010;--ink:#1a0f06;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0704;color:#f6e3b8;
+ font-family:"Trebuchet MS","Arial Black",Arial,sans-serif;overscroll-behavior:none;touch-action:none;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+#app{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+.hidden{display:none!important;}
+.layer{position:absolute;inset:0;pointer-events:none;}
+.layer>*{pointer-events:auto;}
+
+/* ---------- N64 wood / gold UI ---------- */
+.panel{background:linear-gradient(180deg,rgba(58,32,14,.94),rgba(28,16,8,.96));
+ border:3px solid #b8812e;border-radius:14px;box-shadow:0 0 0 2px #2a1708,0 6px 24px rgba(0,0,0,.6),inset 0 0 18px rgba(0,0,0,.5);}
+.title{font-family:"Arial Black","Impact","Trebuchet MS",sans-serif;letter-spacing:2px;
+ color:var(--gold2);text-shadow:0 3px 0 #7a4a10,0 5px 0 #3a2008,0 0 18px rgba(255,170,40,.45);}
+.btn{font-family:inherit;font-weight:900;letter-spacing:1px;cursor:pointer;color:#2a1708;
+ background:linear-gradient(180deg,#ffd86b,#e9a62c 55%,#c47f16);border:3px solid #6b3f10;border-radius:12px;
+ box-shadow:0 4px 0 #4a2a0a,inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 0 rgba(255,240,190,.6);
+ padding:10px 14px;font-size:16px;transition:transform .06s;}
+.btn:active,.btn.down{transform:translateY(3px);box-shadow:0 1px 0 #4a2a0a,inset 0 2px 0 rgba(255,255,255,.3);}
+.btn.alt{color:#ffe9b0;background:linear-gradient(180deg,#7a4a22,#5a3214 60%,#3e220e);border-color:#b8812e;text-shadow:0 2px 0 #1a0c04;}
+.btn.small{font-size:13px;padding:7px 10px;border-radius:9px;}
+
+/* ---------- MENU ---------- */
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+ background:linear-gradient(180deg,rgba(10,6,3,.35),rgba(10,6,3,0) 25%,rgba(10,6,3,0) 60%,rgba(10,6,3,.45));}
+#menuHead{text-align:center;pointer-events:none;}
+#menuHead h1{margin:0;font-size:clamp(40px,9vw,84px);line-height:1;}
+#menuHead .sub{font-weight:900;letter-spacing:4px;color:#ffdf8a;font-size:clamp(12px,2.6vw,20px);text-shadow:0 2px 0 #3a2008;}
+#menuHead .tag{font-size:11px;color:#d8b77a;letter-spacing:1px;margin-top:2px;text-shadow:0 1px 2px #000;}
+#creator{width:min(96vw,560px);padding:8px 10px 10px;}
+@media (max-width:899px), (max-height:559px){
+  #menu{justify-content:flex-start;gap:0;}
+  #menuHead{margin-bottom:auto;}
+  #creator{margin-top:6px;}
+  #menuBtns{margin-top:8px;}
+  #menuFoot{margin-top:6px;}
+}
+#creator h2{margin:0 0 6px;text-align:center;font-size:clamp(13px,3vw,17px);letter-spacing:2px;color:#ffd86b;}
+.crow{display:flex;align-items:center;gap:6px;margin:5px 0;}
+.clabel{font-size:11px;font-weight:900;color:#e8c27a;letter-spacing:1px;min-width:62px;}
+.chips{display:flex;gap:5px;flex:1;overflow-x:auto;scrollbar-width:none;flex-wrap:wrap;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:1 1 0;min-width:44px;border:2px solid #7a5224;border-radius:9px;background:#2a190c;color:#f3dca8;
+ font-family:inherit;font-weight:800;font-size:11px;padding:4px 2px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.chip canvas{width:30px;height:44px;image-rendering:auto;border-radius:3px;}
+.chip.sel{border-color:#ffd86b;box-shadow:0 0 10px rgba(255,200,70,.7);background:#4a2e12;}
+.chip .sw{width:26px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.5);}
+#uploadBtn{white-space:nowrap;}
+#matInfo{font-size:11px;text-align:center;color:#f6e3b8;min-height:28px;line-height:1.3;margin-top:3px;}
+#matInfo b{color:#ffd86b;}
+#uploadMsg{font-size:11px;text-align:center;color:#9fe39f;min-height:14px;}
+#menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(96vw,560px);}
+#menuBtns .btn{font-size:clamp(14px,3.4vw,19px);padding:12px 8px;}
+#menuBtns .wide{grid-column:1 / span 2;}
+#menuFoot{font-size:10px;color:#c9a86a;text-align:center;pointer-events:none;text-shadow:0 1px 2px #000;}
+
+/* desktop menu: creator on left, buttons on right, palo center */
+@media (min-width:900px) and (min-height:560px){
+ #menu{display:block;}
+ #menuHead{position:absolute;top:18px;left:0;right:0;}
+ #creator{position:absolute;left:22px;top:50%;transform:translateY(-42%);width:330px;}
+ #menuBtns{position:absolute;right:22px;top:50%;transform:translateY(-42%);width:300px;grid-template-columns:1fr;}
+ #menuBtns .wide{grid-column:auto;}
+ #menuFoot{position:absolute;bottom:10px;left:0;right:0;}
+}
+
+/* ---------- MODALS ---------- */
+.modal{position:absolute;inset:0;background:rgba(5,3,2,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;}
+.modal .box{width:min(94vw,620px);max-height:90dvh;overflow:auto;padding:16px 18px;}
+.modal h2{margin:0 0 10px;text-align:center;}
+.story{list-style:none;margin:0;padding:0;}
+.story li{display:flex;gap:10px;margin:7px 0;font-size:14px;line-height:1.35;}
+.story .n{flex:0 0 28px;height:28px;border-radius:50%;background:#e9a62c;color:#2a1708;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #6b3f10;}
+.story b{color:#ffd86b;}
+.credit{margin-top:12px;text-align:center;font-size:12px;color:#d8b77a;font-style:italic;}
+.modal .closeRow{text-align:center;margin-top:12px;}
+.optRow{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-weight:800;}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10;}
+#hud>*{pointer-events:auto;}
+.hudBox{position:absolute;background:rgba(24,13,6,.72);border:2px solid #b8812e;border-radius:10px;padding:5px 9px;font-weight:900;font-size:13px;text-shadow:0 1px 2px #000;}
+#hudTL{top:calc(env(safe-area-inset-top) + 8px);left:8px;min-width:170px;}
+#hudTR{top:calc(env(safe-area-inset-top) + 8px);right:8px;text-align:right;}
+#hpWrap{width:160px;height:14px;background:#2a0c08;border:2px solid #6b3f10;border-radius:7px;overflow:hidden;margin-top:3px;}
+#hpBar{height:100%;width:100%;background:linear-gradient(180deg,#7be06a,#2f9a2a);transition:width .15s;}
+#hpBar.low{background:linear-gradient(180deg,#ff8a5a,#c42a1a);}
+#bossWrap{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:min(46vw,340px);text-align:center;font-weight:900;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none;}
+#bossBar{height:12px;background:#2a0c08;border:2px solid #b8812e;border-radius:6px;overflow:hidden;}
+#bossFill{height:100%;width:100%;background:linear-gradient(180deg,#ff6a4a,#a01810);}
+#combo{position:absolute;top:34%;right:8%;font-size:30px;font-weight:900;color:#ffd86b;text-shadow:0 3px 0 #6b3f10;pointer-events:none;transition:transform .1s;}
+#banner{position:absolute;top:26%;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,52px);pointer-events:none;opacity:0;transition:opacity .25s;}
+#banner.show{opacity:1;}
+#pauseBtn{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:12;}
+body.bossmode #pauseBtn{left:auto;right:8px;transform:none;top:calc(env(safe-area-inset-top) + 62px);}
+#arena #pauseBtn,#kart #pauseBtn{}
+.hudTopCenter{left:50%!important;}
+
+/* ---------- TOUCH CONTROLS ---------- */
+#touch{position:absolute;inset:0;pointer-events:none;z-index:11;}
+#joy{position:absolute;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 22px);
+ width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,140,.16),rgba(40,22,10,.45));
+ border:3px solid rgba(242,185,59,.55);pointer-events:auto;touch-action:none;}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffe29a,#d8942a 70%,#8a5512);border:3px solid #5a3410;box-shadow:0 3px 8px rgba(0,0,0,.5);}
+#btns{position:absolute;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:210px;height:190px;pointer-events:none;}
+.tbtn{position:absolute;border-radius:50%;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;
+ font-weight:900;font-size:12px;text-align:center;color:#2a1708;border:3px solid #5a3410;
+ box-shadow:0 4px 0 #3a2008,inset 0 2px 0 rgba(255,255,255,.4);line-height:1.05;}
+.tbtn.down{transform:translateY(3px);box-shadow:0 1px 0 #3a2008;}
+#btnA{width:92px;height:92px;right:0;bottom:0;background:radial-gradient(circle at 35% 30%,#ff9a6a,#e0442a 70%,#8a1c0c);color:#fff3d8;font-size:14px;}
+#btnB{width:72px;height:72px;right:104px;bottom:14px;background:radial-gradient(circle at 35% 30%,#a8f0ff,#3aa8d8 70%,#1a5a80);color:#06202c;}
+#btnC{width:66px;height:66px;right:26px;bottom:108px;background:radial-gradient(circle at 35% 30%,#fff0a0,#f0b830 70%,#9a6a10);}
+#keyHint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;color:#e8c88a;opacity:.8;pointer-events:none;text-shadow:0 1px 2px #000;}
+body.touchdev #keyHint{display:none;}
+
+#err{position:absolute;left:10px;right:10px;bottom:10px;color:#ffb0a0;font-size:12px;z-index:99;}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0704;z-index:50;font-weight:900;letter-spacing:3px;color:#ffd86b;}
+#creatorModal{align-items:flex-end;background:rgba(5,3,2,.35);padding-bottom:calc(env(safe-area-inset-bottom) + 12px);}
+#creatorModal .box{width:min(96vw,560px);max-height:62dvh;}
+@media (min-width:900px) and (min-height:560px){ #creatorModal{align-items:center;justify-content:flex-start;padding-left:22px;} #creatorModal .box{width:340px;max-height:90dvh;} }
+#creatorModal #creator{position:relative;left:auto;top:auto;transform:none;width:100%;}
+#creatorModal .chips{overflow:visible;}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+
+  <!-- MENU -->
+  <div id="menu" class="layer">
+    <div id="menuHead">
+      <h1 class="title">PALU</h1>
+      <div class="sub">EL MUNDO ES NUESTRO</div>
+      <div class="tag">Una historia del universo Twisted Rabbit Stories</div>
+    </div>
+    <div id="creator" class="panel">
+      <h2>TU PALO. TU IMAGEN. TU HISTORIA.</h2>
+      <div class="crow">
+        <div class="clabel">CARA</div>
+        <div class="chips" id="faceChips"></div>
+        <button class="btn small" id="uploadBtn">📷 SUBIR<br>IMAGEN</button>
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+      </div>
+      <div id="uploadMsg"></div>
+      <div class="crow">
+        <div class="clabel">MATERIAL</div>
+        <div class="chips" id="matChips"></div>
+      </div>
+      <div id="matInfo"></div>
+    </div>
+    <div id="menuBtns">
+      <button class="btn" id="btnFight">🔥 PELEA DE LA FOGATA</button>
+      <button class="btn" id="btnKart">🏎️ CARRERA DE KARTS</button>
+      <button class="btn alt" id="btnStory">📜 HISTORIA</button>
+      <button class="btn alt" id="btnOpts">⚙️ OPCIONES</button>
+    </div>
+    <div id="menuFoot">Prototipo v0.1 · Estilo N64 · Toca la pantalla para activar el sonido</div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hudBox" id="hudTL"></div>
+    <div class="hudBox" id="hudTR"></div>
+    <div id="bossWrap" class="hidden"><div id="bossName">JEFE PALO</div><div id="bossBar"><div id="bossFill"></div></div></div>
+    <button class="btn small" id="pauseBtn">❚❚</button>
+    <div id="combo"></div>
+    <div id="banner" class="title"></div>
+    <div id="keyHint"></div>
+  </div>
+
+  <!-- TOUCH -->
+  <div id="touch" class="hidden">
+    <div id="joy"><div id="knob"></div></div>
+    <div id="btns">
+      <div class="tbtn" id="btnA">GOLPEAR</div>
+      <div class="tbtn" id="btnB">SALTAR</div>
+      <div class="tbtn" id="btnC">DASH</div>
+    </div>
+  </div>
+
+  <!-- STORY MODAL -->
+  <div id="storyModal" class="modal hidden">
+    <div class="box panel">
+      <h2 class="title" style="font-size:28px">LA HISTORIA DE PALU</h2>
+      <ol class="story">
+        <li><span class="n">1</span><span><b>Los humanos desaparecieron.</b> Nadie sabe por qué. Solo quedaron ruinas, ciudades vacías y silencio.</span></li>
+        <li><span class="n">2</span><span><b>Solo quedaron imágenes.</b> Dibujos, símbolos, fotografías, pinturas en las paredes y pantallas.</span></li>
+        <li><span class="n">3</span><span><b>Nacieron creencias.</b> Los palos encontraron los dibujos de los humanos y los convirtieron en dioses.</span></li>
+        <li><span class="n">4</span><span><b>Construyeron civilizaciones.</b> Cada imagen se convirtió en un dios, con sus ciudades, templos, armas, reglas y leyes.</span></li>
+        <li><span class="n">5</span><span><b>Las diferencias crearon guerras.</b> No todos creían en los mismos dioses, y las guerras trajeron más preguntas.</span></li>
+        <li><span class="n">6</span><span><b>Un palo empezó a contar su historia.</b> La verdadera historia: habló de los dioses, de los humanos, de las imágenes y del misterio.</span></li>
+        <li><span class="n">7</span><span><b>Entonces, una voz habló.</b> Una voz de fuera… no venía de ningún país, venía de afuera. ¿De dónde nadie sabe?</span></li>
+        <li><span class="n">8</span><span><b>Y así, juntos, comenzaron los juegos.</b> Competir, explorar, crear, sobrevivir… y el misterio continúa.</span></li>
+      </ol>
+      <div class="credit">Una historia del universo Twisted Rabbit Stories — basado en la historia de Leo.</div>
+      <div class="closeRow"><button class="btn" data-close="storyModal">VOLVER</button></div>
+    </div>
+  </div>
+
+  <!-- OPTIONS -->
+  <div id="optsModal" class="modal hidden">
+    <div class="box panel" style="width:min(92vw,380px)">
+      <h2 class="title" style="font-size:26px">OPCIONES</h2>
+      <div class="optRow"><span>🔊 Sonido</span><button class="btn small" id="optSound">ACTIVADO</button></div>
+      <div class="optRow"><span>🎵 Música</span><button class="btn small" id="optMusic">ACTIVADA</button></div>
+      <div class="optRow"><span>🏆 Mejor pelea</span><span id="optBestFight">—</span></div>
+      <div class="optRow"><span>⏱️ Mejor vuelta</span><span id="optBestLap">—</span></div>
+      <div class="optRow"><span>🖼️ Tu imagen</span><button class="btn small alt" id="optClearImg">BORRAR</button></div>
+      <div class="credit">Controles PC: WASD / Flechas · Espacio = Saltar/Freno · J = Golpear/Acelerar · K o Shift = Dash/Turbo · ESC = Pausa</div>
+      <div class="closeRow"><button class="btn" data-close="optsModal">VOLVER</button></div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pauseModal" class="modal hidden">
+    <div class="box panel" style="width:min(92vw,360px)">
+      <h2 class="title" style="font-size:30px">PAUSA</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn" id="resumeBtn">CONTINUAR</button>
+        <button class="btn alt" id="pauseCreatorBtn">CAMBIAR MI PALO</button>
+        <button class="btn alt" id="quitBtn">SALIR AL MENÚ</button>
+      </div>
+      <div class="credit" id="pauseNote"></div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultModal" class="modal hidden">
+    <div class="box panel" style="width:min(92vw,420px)">
+      <h2 class="title" id="resultTitle" style="font-size:30px">FIN</h2>
+      <div id="resultBody" style="text-align:center;font-weight:800;line-height:1.6"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        <button class="btn" id="retryBtn">JUGAR OTRA VEZ</button>
+        <button class="btn alt" id="resultCreatorBtn">CAMBIAR MI PALO</button>
+        <button class="btn alt" id="resultMenuBtn">MENÚ PRINCIPAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-MATCH CREATOR -->
+  <div id="creatorModal" class="modal hidden">
+    <div class="box panel" id="creatorModalBox"></div>
+  </div>
+
+  <div id="loading" class="title">CARGANDO PALU…</div>
+  <div id="err"></div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
